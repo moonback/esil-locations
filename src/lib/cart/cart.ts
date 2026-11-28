@@ -9,7 +9,12 @@ export const cartItemSchema = z.object({
   productId: z.string().min(1).max(40),
   slug: z.string().max(120),
   name: z.string().max(240),
-  imageUrl: z.string().max(500).nullable(),
+  // Seuls les médias servis par le site sont acceptés (valeur relue depuis le navigateur).
+  imageUrl: z
+    .string()
+    .max(500)
+    .nullable()
+    .transform((v) => (v && /^\/media\/[a-z0-9/._-]+$/i.test(v) ? v : null)),
   unitCents: z.number().int().nonnegative().nullable(),
   priceUnit: z.string().max(20),
   maxQuantity: z.number().int().positive().nullable(),

@@ -39,6 +39,12 @@ describe("panier de sélection", () => {
     s = cartReducer(s, { type: "sync", updates: [{ productId: "a", name: "Nouveau nom", slug: "a", imageUrl: null, unitCents: 2500, priceUnit: "PER_DAY", maxQuantity: 2 }], removeIds: ["b"] });
     expect(s.items).toEqual([expect.objectContaining({ productId: "a", name: "Nouveau nom", unitCents: 2500, quantity: 2 })]);
   });
+  it("neutralise une URL d'image externe injectée dans le stockage", () => {
+    const stored = JSON.stringify({ version: 1, items: [{ ...item("a"), imageUrl: "https://evil.example/x.png", quantity: 1, addedAt: 1 }] });
+    expect(parseStoredCart(stored).items[0]?.imageUrl).toBeNull();
+    const ok = JSON.stringify({ version: 1, items: [{ ...item("a"), imageUrl: "/media/products/2026/11/abc.webp", quantity: 1, addedAt: 1 }] });
+    expect(parseStoredCart(ok).items[0]?.imageUrl).toBe("/media/products/2026/11/abc.webp");
+  });
   it("relit le stockage local de façon défensive", () => {
     expect(parseStoredCart(null)).toEqual(EMPTY_CART);
     expect(parseStoredCart("{pas du json")).toEqual(EMPTY_CART);

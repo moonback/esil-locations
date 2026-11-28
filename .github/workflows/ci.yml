@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: esil
+          POSTGRES_PASSWORD: esil
+          POSTGRES_DB: esil
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U esil" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://esil:esil@localhost:5432/esil?schema=public
+      TEST_DATABASE_URL: postgresql://esil:esil@localhost:5432/esil_test?schema=public
+      E2E_DATABASE_URL: postgresql://esil:esil@localhost:5432/esil_e2e?schema=public
+      AUTH_SECRET: ci-secret-0123456789abcdef0123456789abcdef
+      NEXT_PUBLIC_SITE_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bases de test
+        run: |
+          PGPASSWORD=esil psql -h localhost -U esil -d esil -c "CREATE DATABASE esil_test;"
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report

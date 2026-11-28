@@ -43,6 +43,7 @@
     "nodemailer": "^10.6.1",
     "papaparse": "^5.7.1",
     "pg": "^8.23.1",
+    "prisma": "^7.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
@@ -50,6 +51,7 @@
     "server-only": "^0.0.1",
     "sharp": "^0.35.5",
     "tailwind-merge": "^3.7.1",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -64,9 +66,7 @@
     "@types/sanitize-html": "^2.16.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
-    "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

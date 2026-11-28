@@ -1,0 +1,38 @@
+# Déploiement autonome : application + PostgreSQL + volume persistant pour les médias.
+# Usage : cp .env.example .env (renseigner les valeurs), puis `docker compose up -d --build`.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-esil}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-esil}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-esil}"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://www.esil-locations.com}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-esil}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-esil}?schema=public
+      UPLOAD_DIR: /app/storage/uploads
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - media:/app/storage
+
+volumes:
+  pgdata:
+  media:
