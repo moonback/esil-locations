@@ -21,7 +21,7 @@ export function HeaderShell({ children }: { children: ReactNode }) {
     <header
       className={cn(
         "sticky top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500",
-        scrolled ? "border-b border-white/8 bg-ink/80 backdrop-blur-xl" : "border-b border-transparent bg-transparent",
+        scrolled ? "border-b border-white/10 bg-ink/80 shadow-[0_12px_40px_-28px_rgb(99_91_255/0.8)] backdrop-blur-2xl" : "border-b border-transparent bg-transparent",
       )}
     >
       {children}
@@ -92,7 +92,7 @@ export function CatalogMenu({ categories }: { categories: NavCategory[] }) {
           open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0",
         )}
       >
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-ink-2/95 p-3 shadow-lift backdrop-blur-xl">
+        <div className="event-glow overflow-hidden rounded-3xl border border-white/10 bg-ink-2/95 p-3 shadow-lift backdrop-blur-2xl">
           <ul className="grid grid-cols-2 gap-1">
             {categories.map((c) => (
               <li key={c.slug}>
@@ -152,7 +152,7 @@ export function MobileMenu({ categories, phone }: { categories: NavCategory[]; p
         <div className={cn("absolute inset-0 bg-ink/70 backdrop-blur-sm transition-opacity duration-300", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
         <div
           className={cn(
-            "absolute inset-y-0 right-0 flex w-full max-w-sm flex-col overflow-y-auto border-l border-white/10 bg-ink-2 p-6 transition-transform duration-500 ease-[var(--ease-out-expo)]",
+            "event-glow absolute inset-y-0 right-0 flex w-full max-w-sm flex-col overflow-y-auto border-l border-white/10 bg-ink-2 p-6 transition-transform duration-500 ease-[var(--ease-out-expo)]",
             open ? "translate-x-0" : "translate-x-full",
           )}
         >

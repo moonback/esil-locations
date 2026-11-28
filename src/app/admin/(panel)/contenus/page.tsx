@@ -26,12 +26,12 @@ export default async function ContentPage() {
           <Panel title="Pages éditoriales">
             <ul className="divide-y divide-white/8">
               {pages.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+                <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-white/[0.025]">
                   <div>
                     <Link href={`/admin/contenus/pages/${p.slug}`} className="font-semibold hover:text-lime">{p.title}</Link>
-                    <p className="text-xs text-muted">/{p.slug} · modifiée le {formatDateTime(p.updatedAt)}</p>
+                    <p className="mt-1 text-xs text-muted">/{p.slug} · modifiée le {formatDateTime(p.updatedAt)}</p>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
                     {p.needsReview ? <Badge tone="warning">À compléter</Badge> : null}
                     <Badge tone={p.isPublished ? "success" : "neutral"}>{p.isPublished ? "Publiée" : "Masquée"}</Badge>
                   </div>

@@ -30,7 +30,7 @@ export function AdminSidebar({ items, user }: { items: NavItem[]; user: { name: 
                 href={item.href}
                 onClick={() => setOpen(false)}
                 aria-current={isActive(item.href) ? "page" : undefined}
-                className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors", isActive(item.href) ? "bg-violet text-white" : "text-paper/75 hover:bg-white/5 hover:text-paper")}
+                className={cn("admin-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold", isActive(item.href) ? "text-white" : "text-paper/75")}
               >
                 <Icon className="size-4" aria-hidden="true" />
                 <span className="flex-1">{item.label}</span>
@@ -64,11 +64,11 @@ export function AdminSidebar({ items, user }: { items: NavItem[]; user: { name: 
           <Menu className="size-5" />
         </button>
       </div>
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-white/8 bg-ink-2 p-5 lg:block">{nav}</aside>
+      <aside className="admin-atmosphere fixed inset-y-0 left-0 hidden w-64 border-r border-white/8 bg-ink-2 p-5 lg:block">{nav}</aside>
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-ink/70" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-72 overflow-y-auto bg-ink-2 p-5">
+          <div className="admin-atmosphere absolute inset-y-0 left-0 w-72 overflow-y-auto bg-ink-2 p-5">
             <button type="button" onClick={() => setOpen(false)} className="absolute top-4 right-4 grid size-10 place-items-center rounded-full border border-white/12" aria-label="Fermer le menu">
               <X className="size-5" />
             </button>

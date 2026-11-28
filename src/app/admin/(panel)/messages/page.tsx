@@ -25,7 +25,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
       />
       <ul className="space-y-4">
         {messages.map((m) => (
-          <li key={m.id} className="rounded-3xl border border-white/8 bg-ink-2 p-5">
+          <li key={m.id} className="admin-panel event-card p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="flex items-center gap-2 font-bold">{m.name} {m.status === "NEW" ? <Badge tone="lime">Nouveau</Badge> : null}</p>
@@ -36,8 +36,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
               </div>
               <MessageStatusButtons id={m.id} status={m.status} />
             </div>
-            <p className="mt-3 text-sm font-semibold">{m.subject}</p>
-            <p className="mt-1 text-sm whitespace-pre-line text-paper/80">{m.message}</p>
+            <p className="mt-4 border-t border-white/8 pt-4 text-sm font-semibold">{m.subject}</p>
+            <p className="mt-2 text-sm leading-7 whitespace-pre-line text-paper/80">{m.message}</p>
           </li>
         ))}
         {!messages.length ? <li className="rounded-3xl border border-dashed border-white/15 p-10 text-center text-muted">Aucun message.</li> : null}
