@@ -17,8 +17,8 @@ export default async function UsersPage() {
         <Panel title="Comptes" className="xl:col-span-2">
           <ul className="divide-y divide-white/8">
             {users.map((u) => (
-              <li key={u.id} className="space-y-2 py-4">
-                <p className="text-sm"><strong>{u.email}</strong> <span className="text-muted">· {ROLE_LABELS[u.role]} · {u.isActive ? "actif" : "désactivé"} · dernière connexion : {u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "jamais"}</span></p>
+              <li key={u.id} className="space-y-3 rounded-2xl px-3 py-4 transition-colors hover:bg-white/[0.025]">
+                <p className="text-sm"><strong className="font-semibold">{u.email}</strong> <span className="text-muted"> · {ROLE_LABELS[u.role]} · {u.isActive ? "Actif" : "Désactivé"} · dernière connexion : {u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "jamais"}</span></p>
                 <EditUserForm user={{ id: u.id, name: u.name, role: u.role, isActive: u.isActive }} isSelf={u.id === me.id} />
               </li>
             ))}
