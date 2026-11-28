@@ -37,7 +37,7 @@ export function Hero({
     <section className="grain relative isolate overflow-hidden pt-[4.5rem]">
       <div className="absolute inset-0 -z-20" aria-hidden="true">
         <Image
-          src={imageUrl || "/images/hero-event.svg"}
+          src={imageUrl || "/images/Fête.png"}
           alt=""
           fill
           priority
