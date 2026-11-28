@@ -40,7 +40,17 @@
   --animate-beam: beam 9s ease-in-out infinite alternate;
   --animate-rise: rise 0.7s var(--ease-out-expo) both;
   --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+  --animate-hero-zoom: hero-zoom 28s ease-in-out infinite alternate;
+  --animate-float: float 8s ease-in-out infinite;
 
+  @keyframes hero-zoom {
+    from { transform: scale(1); }
+    to { transform: scale(1.09); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -22px, 0); }
+  }
   @keyframes marquee {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
