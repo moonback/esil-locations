@@ -85,3 +85,4 @@ Si Playwright ne trouve pas son navigateur : `npx playwright install chromium`, 
 - [Déploiement en production](docs/DEPLOIEMENT.md)
 - [Migration WooCommerce et plan de redirections](docs/MIGRATION-WOOCOMMERCE.md)
 - [Éléments à fournir par ESIL](docs/ELEMENTS-A-FOURNIR.md)
+- [Roadmap e-commerce de location](docs/ROADMAP.md)
