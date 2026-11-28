@@ -99,7 +99,7 @@ export function ProductForm({
         <>
           <div className="space-y-6 xl:col-span-2">
             <ActionMessage state={state} />
-            <section className="space-y-4 rounded-3xl border border-white/8 bg-ink-2 p-6">
+            <section className="space-y-4 admin-panel p-6">
               <div>
                 <label htmlFor="name" className={label}>Nom *</label>
                 <input id="name" name="name" defaultValue={defaults.name} required className={cn(adminInput, "w-full")} />
@@ -135,13 +135,13 @@ export function ProductForm({
               </div>
             </section>
 
-            <section className="space-y-4 rounded-3xl border border-white/8 bg-ink-2 p-6">
+            <section className="space-y-4 admin-panel p-6">
               <h2 className="font-sans text-lg font-bold tracking-normal">Produits associés</h2>
               <RelatedPicker options={productOptions} initial={defaults.relatedIds} />
               <FieldErr state={state} name="relatedIds" />
             </section>
 
-            <section className="space-y-4 rounded-3xl border border-white/8 bg-ink-2 p-6">
+            <section className="space-y-4 admin-panel p-6">
               <h2 className="font-sans text-lg font-bold tracking-normal">Référencement</h2>
               <div>
                 <label htmlFor="metaTitle" className={label}>Titre SEO (70 car. max)</label>
@@ -162,7 +162,7 @@ export function ProductForm({
           </div>
 
           <div className="space-y-6">
-            <section className="space-y-4 rounded-3xl border border-white/8 bg-ink-2 p-6">
+            <section className="space-y-4 admin-panel p-6">
               <div>
                 <label htmlFor="status" className={label}>Statut</label>
                 <select id="status" name="status" defaultValue={defaults.status} disabled={!canEditStatus} className={cn(adminInput, "w-full")}>
@@ -193,7 +193,7 @@ export function ProductForm({
               </div>
             </section>
 
-            <section className="space-y-4 rounded-3xl border border-white/8 bg-ink-2 p-6">
+            <section className="space-y-4 admin-panel p-6">
               <h2 className="font-sans text-lg font-bold tracking-normal">Tarifs indicatifs</h2>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -225,7 +225,7 @@ export function ProductForm({
                 <FieldErr state={state} name="depositAmount" />
               </div>
             </section>
-            <div className="sticky bottom-4 rounded-3xl border border-white/10 bg-ink/90 p-4 backdrop-blur">
+            <div className="sticky bottom-4 rounded-2xl border border-violet/25 bg-ink/90 p-4 shadow-[0_18px_50px_-25px_rgb(99_91_255_/.5)] backdrop-blur-xl">
               <SubmitButton className="w-full" pendingLabel="Enregistrement…">Enregistrer</SubmitButton>
             </div>
           </div>
