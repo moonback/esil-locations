@@ -10,6 +10,7 @@ import { centsToDecimalString, toCents } from "@/lib/utils/money";
 import { formatDay, parseDay } from "@/lib/utils/dates";
 import { stripTags } from "@/lib/security/sanitize";
 import { type QuoteRequest } from "@/lib/validation/quote";
+import { AvailabilityError, lockAndCheckAvailability } from "./availability";
 import { computeEstimate, effectivePriceCents } from "./estimate";
 import { PUBLIC_PRODUCT_WHERE } from "./products";
 import { getNotificationRecipient, getSiteSettings } from "./settings";
@@ -61,12 +62,10 @@ export async function createQuoteRequest(input: QuoteRequest, meta: { ipHash: st
   }
   for (const item of input.items) {
     const p = byId.get(item.productId);
-    if (!p) continue;
-    if (!p.isAvailable) throw new QuoteError(`« ${p.name} » est temporairement indisponible.`, "items");
-    if (p.stockQuantity !== null && item.quantity > p.stockQuantity) {
-      throw new QuoteError(`« ${p.name} » : ${p.stockQuantity} exemplaire(s) maximum.`, "items");
-    }
+    if (p && !p.isAvailable) throw new QuoteError(`« ${p.name} » est temporairement indisponible.`, "items");
   }
+  const startDate = parseDay(input.eventStartDate);
+  const endDate = parseDay(input.eventEndDate);
 
   const estimate = computeEstimate(
     input.items.map((i) => {
@@ -83,8 +82,8 @@ export async function createQuoteRequest(input: QuoteRequest, meta: { ipHash: st
     email: input.email,
     phone: input.phone,
     eventType: input.eventType,
-    eventStartDate: parseDay(input.eventStartDate),
-    eventEndDate: parseDay(input.eventEndDate),
+    eventStartDate: startDate,
+    eventEndDate: endDate,
     deliveryAddress: stripTags(input.deliveryAddress),
     city: stripTags(input.city),
     postalCode: input.postalCode,
@@ -102,6 +101,12 @@ export async function createQuoteRequest(input: QuoteRequest, meta: { ipHash: st
     const reference = generateQuoteReference();
     try {
       created = await prisma.$transaction(async (tx) => {
+        await lockAndCheckAvailability(
+          tx,
+          input.items.map((i) => ({ productId: i.productId, quantity: i.quantity, name: byId.get(i.productId)?.name })),
+          startDate,
+          endDate,
+        );
         const quote = await tx.quote.create({
           data: {
             ...baseData,
@@ -121,6 +126,7 @@ export async function createQuoteRequest(input: QuoteRequest, meta: { ipHash: st
               }),
             },
             statusHistory: { create: { fromStatus: null, toStatus: "NEW", comment: "Demande reçue depuis le site" } },
+            reservations: { create: input.items.map((i) => ({ productId: i.productId, quantity: i.quantity, startDate, endDate, source: "QUOTE" as const })) },
           },
           select: { id: true, reference: true },
         });
@@ -129,6 +135,7 @@ export async function createQuoteRequest(input: QuoteRequest, meta: { ipHash: st
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") continue; // collision de référence
+      if (error instanceof AvailabilityError) throw new QuoteError(error.message, "items");
       throw error;
     }
   }
@@ -262,20 +269,53 @@ export async function updateQuoteStatus(params: { quoteId: string; status: Quote
   if (!quote) throw new QuoteError("Demande introuvable.");
   if (quote.status === params.status && !params.comment) return { changed: false, notified: false };
 
+  // Réservations d'abord : si le stock ne permet plus de réactiver la demande, rien n'est modifié ni envoyé.
+  const history = await prisma
+    .$transaction(async (tx) => {
+      await syncQuoteReservations(tx, quote, params.status);
+      await tx.quote.update({ where: { id: quote.id }, data: { status: params.status } });
+      return tx.quoteStatusHistory.create({
+        data: { quoteId: quote.id, fromStatus: quote.status, toStatus: params.status, comment: params.comment, notified: false, userId: params.userId },
+      });
+    })
+    .catch((error: unknown) => {
+      throw error instanceof AvailabilityError ? new QuoteError(`Impossible de réactiver la demande : ${error.message}`) : error;
+    });
+
   let notified = false;
   if (params.notifyCustomer) {
     const b = await brand();
     const mail = quoteStatusEmail(b, { reference: quote.reference, firstName: quote.firstName, status: params.status, comment: params.comment });
     const result = await sendEmail({ to: quote.email, ...mail, replyTo: b.email ?? undefined, tag: "quote-status" });
     notified = result.ok;
+    if (notified) await prisma.quoteStatusHistory.update({ where: { id: history.id }, data: { notified } });
   }
-  await prisma.$transaction([
-    prisma.quote.update({ where: { id: quote.id }, data: { status: params.status } }),
-    prisma.quoteStatusHistory.create({
-      data: { quoteId: quote.id, fromStatus: quote.status, toStatus: params.status, comment: params.comment, notified, userId: params.userId },
-    }),
-  ]);
   return { changed: true, notified };
+}
+
+/**
+ * Statut du devis → statut de ses réservations :
+ * accepté = confirmées ; refusé = annulées ; clôturé = seules les confirmées restent
+ * (l'événement a eu lieu ou aura lieu) ; autres statuts = en attente.
+ * Réactiver des réservations annulées revérifie le stock.
+ */
+async function syncQuoteReservations(tx: Prisma.TransactionClient, quote: { id: string; eventStartDate: Date; eventEndDate: Date }, status: QuoteStatusKey) {
+  if (status === "REJECTED") {
+    await tx.reservation.updateMany({ where: { quoteId: quote.id }, data: { status: "CANCELLED" } });
+    return;
+  }
+  if (status === "CLOSED") {
+    await tx.reservation.updateMany({ where: { quoteId: quote.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+    return;
+  }
+  const revived = await tx.reservation.findMany({
+    where: { quoteId: quote.id, status: "CANCELLED" },
+    select: { productId: true, quantity: true, product: { select: { name: true } } },
+  });
+  if (revived.length) {
+    await lockAndCheckAvailability(tx, revived.map((r) => ({ productId: r.productId, quantity: r.quantity, name: r.product.name })), quote.eventStartDate, quote.eventEndDate);
+  }
+  await tx.reservation.updateMany({ where: { quoteId: quote.id }, data: { status: status === "ACCEPTED" ? "CONFIRMED" : "PENDING" } });
 }
 
 export async function addQuoteNote(quoteId: string, body: string, authorId: string) {

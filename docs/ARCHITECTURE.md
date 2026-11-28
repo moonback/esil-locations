@@ -45,6 +45,7 @@ Règle : les pages et composants n'accèdent pas directement à la base pour éc
 | `ProductRelation` | Produits associés ordonnés |
 | `Quote`, `QuoteItem` | Demande + lignes (instantané du nom, de la référence et du tarif au moment de la demande) |
 | `QuoteStatusHistory`, `QuoteNote` | Historique des statuts (auteur, notification) et notes internes |
+| `Reservation` | Occupation datée du stock (jours inclus) : lignes de devis (`QUOTE`, statut aligné sur celui du devis), saisies manuelles et maintenance. Les statuts `PENDING` et `CONFIRMED` bloquent le stock ; la création verrouille les lignes `Product` (`FOR UPDATE`) pour empêcher les surréservations concurrentes (`lib/services/availability.ts`) |
 | `ContactMessage` | Messages du formulaire de contact |
 | `SiteSettings` | Coordonnées, mentions, réseaux, contenus d'accueil et « à propos » (JSON validé par Zod) |
 | `Page` | Pages éditoriales (mentions, confidentialité, CGL) avec indicateur « à valider » |

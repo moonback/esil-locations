@@ -13,6 +13,7 @@ export const PERMISSIONS = {
   "quotes:view": ["ADMIN", "EDITOR"],
   "quotes:update": ["ADMIN", "EDITOR"],
   "quotes:delete": ["ADMIN"],
+  "reservations:manage": ["ADMIN", "EDITOR"],
   "messages:view": ["ADMIN", "EDITOR"],
   "content:manage": ["ADMIN", "EDITOR"],
   "settings:manage": ["ADMIN"],

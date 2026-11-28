@@ -49,6 +49,11 @@ Ces réponses conditionnent le modèle de données. Sans elles, les phases 2 à 
 
 **Estimation** : 3 à 4 semaines.
 
+> **État (28/11/2026) — premier incrément livré** : modèle `Reservation` unique (devis, manuel, maintenance), contrôle transactionnel anti-surréservation, dates dans le panier synchronisées avec la demande de devis, disponibilité sur la fiche produit et dans le panier, section « Réservations et indisponibilités » sur la fiche produit du back-office.
+> Choix provisoires en attendant les décisions : stock **par quantité** (D3), tampon **0 jour** (D4, constante `RESERVATION_BUFFER_DAYS`), un produit sans stock renseigné n'est pas contrôlé.
+> Règle de statut : devis en attente → réservation en attente ; accepté → confirmée ; refusé → annulée ; clôturé → seules les confirmées restent. Réactiver un devis revérifie le stock.
+> **Reste à faire** : calendrier visuel des jours complets, vue planning globale, blocage provisoire (« hold ») avec expiration — utile seulement avec le paiement (phase 4).
+
 ### Fonctionnalités
 
 - Sélection des **dates de location** dès le panier (et non plus seulement au formulaire de devis) ; le panier entier partage une période.

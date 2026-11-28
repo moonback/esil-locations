@@ -44,7 +44,7 @@ export async function guarded(permission: Permission, fn: (user: CurrentUser) =>
   } catch (error) {
     // Les redirections Next.js doivent se propager.
     if (error && typeof error === "object" && "digest" in error && String((error as { digest: unknown }).digest).startsWith("NEXT_")) throw error;
-    const known = error instanceof Error && ["ProductError", "CategoryError", "QuoteError", "UserError", "MediaError", "Error"].includes(error.constructor.name);
+    const known = error instanceof Error && ["ProductError", "CategoryError", "QuoteError", "AvailabilityError", "UserError", "MediaError", "Error"].includes(error.constructor.name);
     console.error("[admin]", error instanceof Error ? error.message : error);
     return { ok: false, message: known && error instanceof Error ? error.message : "Une erreur est survenue." };
   }

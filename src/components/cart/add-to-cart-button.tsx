@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { CART_MAX_QUANTITY } from "@/config/business";
 import { useCart } from "@/hooks/use-cart";
+import { useAvailability } from "@/hooks/use-availability";
+import { formatDay, parseDay } from "@/lib/utils/dates";
+import { PeriodPicker } from "./period-picker";
 import { clampQuantity } from "@/lib/cart/cart";
 import { cn } from "@/lib/utils/cn";
 
@@ -73,7 +76,10 @@ export function QuickAddButton({ product, className }: { product: AddableProduct
 /** Sélecteur de quantité + ajout (fiche produit). */
 export function AddToCartPanel({ product }: { product: AddableProduct }) {
   const { add, added, inCart } = useAdd(product);
-  const max = Math.min(CART_MAX_QUANTITY, product.stockQuantity ?? CART_MAX_QUANTITY);
+  const { period, availability } = useAvailability([product.id]);
+  const available = availability?.[product.id];
+  const soldOut = available === 0;
+  const max = Math.max(1, Math.min(CART_MAX_QUANTITY, product.stockQuantity ?? CART_MAX_QUANTITY, available ?? CART_MAX_QUANTITY));
   const [qty, setQty] = useState(1);
   if (!product.isAvailable) {
     return (
@@ -83,7 +89,8 @@ export function AddToCartPanel({ product }: { product: AddableProduct }) {
     );
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      <PeriodPicker idPrefix="product-period" />
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex h-14 items-center rounded-full border border-white/12 bg-ink-2">
           <button type="button" className="grid size-14 place-items-center rounded-full transition-colors hover:text-lime disabled:opacity-40" onClick={() => setQty((q) => clampQuantity(q - 1, max))} disabled={qty <= 1} aria-label="Diminuer la quantité">
@@ -104,10 +111,12 @@ export function AddToCartPanel({ product }: { product: AddableProduct }) {
         <button
           type="button"
           onClick={() => {
-            add(qty);
+            add(Math.min(qty, max));
             setQty(1);
           }}
+          disabled={soldOut}
           className={cn(
+            "disabled:cursor-not-allowed disabled:opacity-50",
             "inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-7 text-base font-bold transition-all duration-300 active:scale-[0.98]",
             added ? "bg-lime text-ink" : "bg-violet text-white shadow-glow hover:bg-violet-600",
           )}
@@ -118,7 +127,17 @@ export function AddToCartPanel({ product }: { product: AddableProduct }) {
       </div>
       <p className="text-sm text-muted" aria-live="polite">
         {inCart > 0 ? `${inCart} dans votre sélection. ` : ""}
-        {product.stockQuantity !== null ? `Jusqu'à ${product.stockQuantity} exemplaire(s) disponible(s).` : ""}
+        {product.stockQuantity === null
+          ? ""
+          : !period
+            ? "Choisissez vos dates pour vérifier la disponibilité."
+            : availability === null
+              ? "Vérification de la disponibilité…"
+              : available === undefined
+                ? "La disponibilité sera confirmée avec votre devis."
+              : soldOut
+                ? `Indisponible du ${formatDay(parseDay(period.start))} au ${formatDay(parseDay(period.end))}.`
+                : `${available} exemplaire(s) disponible(s) du ${formatDay(parseDay(period.start))} au ${formatDay(parseDay(period.end))}.`}
       </p>
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CART_MAX_LINES } from "@/config/business";
-import { EMPTY_CART, cartCount, cartReducer, clampQuantity, parseStoredCart, type CartState } from "@/lib/cart/cart";
+import { EMPTY_CART, cartCount, cartReducer, clampQuantity, completePeriod, parseStoredCart, type CartState } from "@/lib/cart/cart";
 
 const item = (id: string, max: number | null = null) => ({ productId: id, slug: id, name: `Produit ${id}`, imageUrl: null, unitCents: 1000, priceUnit: "FLAT", maxQuantity: max });
 
@@ -53,5 +53,15 @@ describe("panier de sélection", () => {
     const parsed = parseStoredCart(stored);
     expect(parsed.items).toHaveLength(1);
     expect(parsed.items[0]?.quantity).toBe(3);
+  });
+  it("mémorise les dates de location et les relit depuis le stockage", () => {
+    let s = cartReducer(EMPTY_CART, { type: "setPeriod", period: { start: "2027-06-12", end: "" } });
+    expect(completePeriod(s.period)).toBeNull();
+    s = cartReducer(s, { type: "setPeriod", period: { start: "2027-06-12", end: "2027-06-14" } });
+    expect(completePeriod(s.period)).toEqual({ start: "2027-06-12", end: "2027-06-14" });
+    expect(completePeriod({ start: "2027-06-14", end: "2027-06-12" })).toBeNull();
+    expect(cartReducer(s, { type: "setPeriod", period: { start: "12/06/2027", end: "" } })).toBe(s);
+    expect(parseStoredCart(JSON.stringify(s)).period).toEqual(s.period);
+    expect(parseStoredCart(JSON.stringify({ ...s, period: { start: "x", end: 1 } })).period).toBeUndefined();
   });
 });

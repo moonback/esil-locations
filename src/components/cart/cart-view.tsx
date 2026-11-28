@@ -6,8 +6,21 @@ import { AlertTriangle, ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "luc
 import { PRICE_UNIT_LABELS, type PriceUnitKey } from "@/config/business";
 import { useCart } from "@/hooks/use-cart";
 import { useCartSync } from "@/hooks/use-cart-sync";
+import { useAvailability } from "@/hooks/use-availability";
 import { formatCents } from "@/lib/utils/money";
 import { ButtonLink } from "@/components/ui/button";
+import { PeriodPicker } from "./period-picker";
+
+/** Alerte quand la quantité dépasse le stock libre sur les dates choisies. */
+export function AvailabilityWarning({ quantity, available }: { quantity: number; available: number | null | undefined }) {
+  if (available === null || available === undefined || quantity <= available) return null;
+  return (
+    <span role="status" className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-warning">
+      <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+      {available === 0 ? "Indisponible sur vos dates" : `Seulement ${available} disponible(s) sur vos dates`}
+    </span>
+  );
+}
 
 function unitLabel(unit: string): string {
   return PRICE_UNIT_LABELS[unit as PriceUnitKey] ?? "";
@@ -57,6 +70,7 @@ export function EstimateSummary({ compact = false }: { compact?: boolean }) {
 export function CartView() {
   const { items, isReady, dispatch } = useCart();
   const { removed } = useCartSync();
+  const { availability } = useAvailability(items.map((i) => i.productId));
 
   if (!isReady) {
     return <div className="h-64 animate-pulse rounded-3xl bg-ink-2" aria-busy="true" aria-label="Chargement de la sélection" />;
@@ -102,6 +116,7 @@ export function CartView() {
                   <p className="mt-1 text-sm text-muted">
                     {item.unitCents === null ? "Tarif sur devis" : `${formatCents(item.unitCents)} ${unitLabel(item.priceUnit)}`}
                   </p>
+                  <AvailabilityWarning quantity={item.quantity} available={availability?.[item.productId]} />
                 </div>
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
                   <div className="flex h-11 items-center rounded-full border border-white/12">
@@ -139,6 +154,9 @@ export function CartView() {
       <aside className="lg:col-span-4">
         <div className="sticky top-24 rounded-3xl border border-white/10 bg-ink-2 p-6">
           <h2 className="mb-5 font-sans text-lg font-bold tracking-normal">Récapitulatif</h2>
+          <div className="mb-5 border-b border-white/8 pb-5">
+            <PeriodPicker idPrefix="cart-period" />
+          </div>
           <EstimateSummary />
           <ButtonLink href="/devis" variant="lime" size="lg" className="mt-6 w-full">
             Demander mon devis <ArrowRight className="size-5" aria-hidden="true" />

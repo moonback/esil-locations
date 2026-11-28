@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PRICE_UNITS, QUOTE_STATUSES } from "@/config/business";
-import { checkbox, emailSchema, idSchema, moneyInputSchema, optionalText, requiredText, slugSchema } from "./common";
+import { checkbox, emailSchema, idSchema, isoDaySchema, moneyInputSchema, optionalText, requiredText, slugSchema } from "./common";
 
 const optionalSlug = z
   .string()
@@ -209,3 +209,14 @@ export const redirectSchema = z.object({
   statusCode: z.coerce.number().refine((v) => v === 301 || v === 302, { message: "301 ou 302" }).default(301),
   note: optionalText(200),
 });
+
+/** Réservation saisie dans le back-office (téléphone, salon) ou indisponibilité (maintenance). */
+export const reservationSchema = z
+  .object({
+    source: z.enum(["MANUAL", "MAINTENANCE"], { error: "Type invalide" }),
+    quantity: z.coerce.number({ error: "Quantité invalide" }).int("Quantité invalide").min(1, "Quantité minimale : 1").max(999, "Quantité maximale : 999"),
+    startDate: isoDaySchema,
+    endDate: isoDaySchema,
+    note: optionalText(300),
+  })
+  .refine((v) => v.endDate >= v.startDate, { path: ["endDate"], message: "La date de fin doit suivre la date de début" });

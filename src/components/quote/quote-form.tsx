@@ -2,24 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Loader2, Send, ShoppingBag } from "lucide-react";
 import { EVENT_TYPES } from "@/config/business";
 import { useCart } from "@/hooks/use-cart";
 import { useCartSync } from "@/hooks/use-cart-sync";
+import { useAvailability } from "@/hooks/use-availability";
 import { submitQuoteAction } from "@/lib/actions/public";
 import { formatCents } from "@/lib/utils/money";
 import { buildQuoteRequestSchema, type QuoteRequest, type QuoteRequestInput } from "@/lib/validation/quote";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ButtonLink } from "@/components/ui/button";
-import { EstimateSummary, RemovedNotice } from "@/components/cart/cart-view";
+import { AvailabilityWarning, EstimateSummary, RemovedNotice } from "@/components/cart/cart-view";
 
 export function QuoteForm({ formToken, today }: { formToken: string; today: string }) {
   const router = useRouter();
-  const { items, isReady, dispatch } = useCart();
+  const { cart, items, isReady, dispatch } = useCart();
   const { removed } = useCartSync();
+  const { availability } = useAvailability(items.map((i) => i.productId));
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const schema = useMemo(() => buildQuoteRequestSchema(today), [today]);
@@ -58,6 +60,19 @@ export function QuoteForm({ formToken, today }: { formToken: string; today: stri
   }, [items, setValue]);
 
   const start = useWatch({ control, name: "eventStartDate" });
+  const end = useWatch({ control, name: "eventEndDate" });
+
+  // Dates choisies dans le panier → formulaire (une fois), puis formulaire → panier.
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!isReady || prefilled.current) return;
+    prefilled.current = true;
+    if (cart.period?.start) setValue("eventStartDate", cart.period.start);
+    if (cart.period?.end) setValue("eventEndDate", cart.period.end);
+  }, [isReady, cart.period, setValue]);
+  useEffect(() => {
+    if (prefilled.current) dispatch({ type: "setPeriod", period: { start: start ?? "", end: end ?? "" } });
+  }, [start, end, dispatch]);
 
   const onSubmit = handleSubmit((values) => {
     setServerError(null);
@@ -202,7 +217,10 @@ export function QuoteForm({ formToken, today }: { formToken: string; today: stri
             <ul className="max-h-72 space-y-3 overflow-y-auto pr-1 text-sm">
               {items.map((i) => (
                 <li key={i.productId} className="flex justify-between gap-3">
-                  <span className="line-clamp-2"><span className="font-bold text-lime">{i.quantity}×</span> {i.name}</span>
+                  <span className="line-clamp-2">
+                    <span className="font-bold text-lime">{i.quantity}×</span> {i.name}
+                    <AvailabilityWarning quantity={i.quantity} available={availability?.[i.productId]} />
+                  </span>
                   <span className="shrink-0 text-muted">{i.unitCents === null ? "sur devis" : formatCents(i.unitCents * i.quantity)}</span>
                 </li>
               ))}
