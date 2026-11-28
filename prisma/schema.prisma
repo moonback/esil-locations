@@ -1,0 +1,435 @@
+// =============================================================================
+// ESIL Locations — schéma de données
+// Montants : Decimal (jamais Float). Identifiants : cuid. Dates : createdAt/updatedAt.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -----------------------------------------------------------------------------
+// Utilisateurs du back-office
+// -----------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String
+  passwordHash   String
+  role           Role      @default(EDITOR)
+  isActive       Boolean   @default(true)
+  lastLoginAt    DateTime?
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  statusChanges  QuoteStatusHistory[]
+  quoteNotes     QuoteNote[]
+  assignedQuotes Quote[]              @relation("QuoteAssignee")
+  auditLogs      AuditLog[]
+  importJobs     ImportJob[]
+
+  @@index([role])
+}
+
+// -----------------------------------------------------------------------------
+// Catalogue
+// -----------------------------------------------------------------------------
+
+model Category {
+  id              String     @id @default(cuid())
+  name            String
+  slug            String     @unique
+  description     String?
+  /// Texte SEO long affiché en bas de la page catégorie (HTML assaini)
+  seoContent      String?
+  metaTitle       String?
+  metaDescription String?
+  imageUrl        String?
+  position        Int        @default(0)
+  isVisible       Boolean    @default(true)
+  parentId        String?
+  parent          Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children        Category[] @relation("CategoryTree")
+  legacyId        String?    @unique
+  legacySlug      String?
+  /// Chemin complet WooCommerce (ex. "Sonorisation > Micro > Micro HF")
+  legacyPath      String?    @unique
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  products        Product[]
+
+  @@index([position])
+  @@index([parentId])
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PriceUnit {
+  PER_DAY
+  PER_WEEKEND
+  PER_EVENT
+  PER_WEEK
+  FLAT
+}
+
+model Product {
+  id               String         @id @default(cuid())
+  name             String
+  slug             String         @unique
+  reference        String?        @unique
+  shortDescription String?
+  /// HTML assaini côté serveur
+  description      String?
+  /// Informations complémentaires (dimensions, puissance, conditions…) — HTML assaini
+  additionalInfo   String?
+  /// Tarif indicatif TTC. Null = sur devis.
+  priceAmount      Decimal?       @db.Decimal(10, 2)
+  /// Tarif promotionnel indicatif (prioritaire pour l'estimation s'il est renseigné)
+  salePriceAmount  Decimal?       @db.Decimal(10, 2)
+  /// Tarif retenu (promo sinon normal) — calculé côté serveur, sert au filtre et au tri
+  effectivePrice   Decimal?       @db.Decimal(10, 2)
+  priceUnit        PriceUnit      @default(FLAT)
+  /// Précision libre affichée sous le tarif (ex. « HT, hors livraison »)
+  priceNote        String?
+  /// Caution indicative éventuelle
+  depositAmount    Decimal?       @db.Decimal(10, 2)
+  status           ProductStatus  @default(DRAFT)
+  /// Visible mais non demandable temporairement
+  isAvailable      Boolean        @default(true)
+  isFeatured       Boolean        @default(false)
+  /// Quantité maximale demandable (null = pas de limite affichée)
+  stockQuantity    Int?
+  /// Nombre de demandes de devis contenant ce produit (popularité)
+  quoteCount       Int            @default(0)
+  /// Texte normalisé (minuscules, sans accents) pour la recherche
+  searchText       String         @default("")
+  metaTitle        String?
+  metaDescription  String?
+  categoryId       String?
+  category         Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  legacyId         String?        @unique
+  legacySlug       String?
+  legacyUrl        String?
+  /// Statut d'origine WooCommerce (ex. "publish:visible", "private:hidden") — aide à la validation
+  legacyStatus     String?
+  tags             String[]       @default([])
+  publishedAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  images           ProductImage[]
+  quoteItems       QuoteItem[]
+  related          ProductRelation[] @relation("ProductRelationSource")
+  relatedTo        ProductRelation[] @relation("ProductRelationTarget")
+
+  @@index([status, categoryId])
+  @@index([status, quoteCount])
+  @@index([status, name])
+  @@index([status, effectivePrice])
+  @@index([isFeatured])
+}
+
+enum ImageStatus {
+  /// Référencée (ex. import CSV) mais pas encore téléchargée/vérifiée
+  PENDING
+  READY
+  FAILED
+}
+
+model ProductImage {
+  id          String      @id @default(cuid())
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Chemin public servi par /media/… (null tant que PENDING)
+  url         String?
+  storageKey  String?
+  alt         String      @default("")
+  position    Int         @default(0)
+  width       Int?
+  height      Int?
+  mimeType    String?
+  sizeBytes   Int?
+  status      ImageStatus @default(READY)
+  sourceUrl   String?
+  error       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([productId, position])
+  @@index([status])
+}
+
+model ProductRelation {
+  sourceId  String
+  targetId  String
+  position  Int     @default(0)
+  source    Product @relation("ProductRelationSource", fields: [sourceId], references: [id], onDelete: Cascade)
+  target    Product @relation("ProductRelationTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, targetId])
+  @@index([targetId])
+}
+
+// -----------------------------------------------------------------------------
+// Demandes de devis
+// -----------------------------------------------------------------------------
+
+enum QuoteStatus {
+  NEW
+  IN_PROGRESS
+  QUOTE_SENT
+  ACCEPTED
+  REJECTED
+  CLOSED
+}
+
+model Quote {
+  id                 String       @id @default(cuid())
+  reference          String       @unique
+  status             QuoteStatus  @default(NEW)
+  firstName          String
+  lastName           String
+  company            String?
+  email              String
+  phone              String
+  eventType          String
+  eventStartDate     DateTime     @db.Date
+  eventEndDate       DateTime     @db.Date
+  deliveryAddress    String
+  city               String
+  postalCode         String
+  comments           String?
+  additionalInfo     String?
+  /// Estimation recalculée côté serveur (somme des lignes tarifées)
+  estimatedTotal     Decimal      @default(0) @db.Decimal(12, 2)
+  /// Vrai si au moins une ligne n'a pas de tarif indicatif
+  hasUnpricedItems   Boolean      @default(false)
+  consentAt          DateTime
+  /// Empreinte (hash) de l'IP — jamais l'IP en clair
+  ipHash             String?
+  userAgent          String?
+  assigneeId         String?
+  assignee           User?        @relation("QuoteAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  items              QuoteItem[]
+  statusHistory      QuoteStatusHistory[]
+  notes              QuoteNote[]
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([email])
+}
+
+model QuoteItem {
+  id            String    @id @default(cuid())
+  quoteId       String
+  quote         Quote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  productId     String?
+  product       Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  /// Instantanés au moment de la demande (le produit peut évoluer ensuite)
+  productName   String
+  productRef    String?
+  quantity      Int
+  unitPrice     Decimal?  @db.Decimal(10, 2)
+  priceUnit     PriceUnit?
+  lineTotal     Decimal?  @db.Decimal(12, 2)
+  createdAt     DateTime  @default(now())
+
+  @@index([quoteId])
+  @@index([productId])
+}
+
+model QuoteStatusHistory {
+  id          String       @id @default(cuid())
+  quoteId     String
+  quote       Quote        @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  fromStatus  QuoteStatus?
+  toStatus    QuoteStatus
+  comment     String?
+  notified    Boolean      @default(false)
+  userId      String?
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+
+  @@index([quoteId, createdAt])
+}
+
+model QuoteNote {
+  id        String   @id @default(cuid())
+  quoteId   String
+  quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  body      String
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([quoteId, createdAt])
+}
+
+// -----------------------------------------------------------------------------
+// Contact
+// -----------------------------------------------------------------------------
+
+enum ContactStatus {
+  NEW
+  READ
+  ARCHIVED
+}
+
+model ContactMessage {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  status    ContactStatus @default(NEW)
+  consentAt DateTime
+  ipHash    String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// -----------------------------------------------------------------------------
+// Contenus administrables
+// -----------------------------------------------------------------------------
+
+/// Ligne unique (id = "default")
+model SiteSettings {
+  id                 String   @id @default("default")
+  companyName        String   @default("ESIL Locations")
+  tagline            String?
+  phone              String?
+  email              String?
+  /// Destinataire des notifications internes (devis, contact)
+  notificationEmail  String?
+  addressLine        String?
+  postalCode         String?
+  city               String?
+  country            String   @default("France")
+  openingHours       String?
+  serviceArea        String?
+  legalName          String?
+  siret              String?
+  vatNumber          String?
+  facebookUrl        String?
+  instagramUrl       String?
+  tiktokUrl          String?
+  linkedinUrl        String?
+  defaultMetaTitle   String?
+  defaultMetaDescription String?
+  /// Contenu de la page d'accueil (validé par Zod : homepageContentSchema)
+  homepage           Json?
+  /// Contenu de la page À propos (validé par Zod : aboutContentSchema)
+  about              Json?
+  heroImageUrl       String?
+  /// Mention affichée près des tarifs indicatifs
+  priceDisplayNote   String?
+  updatedAt          DateTime @updatedAt
+}
+
+/// Pages éditoriales (mentions légales, confidentialité, CGL…)
+model Page {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  /// HTML assaini
+  content         String   @default("")
+  metaDescription String?
+  isPublished     Boolean  @default(false)
+  /// Vrai tant que le contenu n'a pas été validé par ESIL
+  needsReview     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+/// Redirections 301 (anciennes URLs WordPress → nouvelles URLs)
+model Redirect {
+  id          String   @id @default(cuid())
+  fromPath    String   @unique
+  toPath      String
+  statusCode  Int      @default(301)
+  hits        Int      @default(0)
+  lastHitAt   DateTime?
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// Import WooCommerce
+// -----------------------------------------------------------------------------
+
+enum ImportStatus {
+  PREVIEW
+  COMPLETED
+  FAILED
+}
+
+model ImportJob {
+  id           String       @id @default(cuid())
+  fileName     String
+  status       ImportStatus @default(PREVIEW)
+  totalRows    Int          @default(0)
+  createdCount Int          @default(0)
+  updatedCount Int          @default(0)
+  skippedCount Int          @default(0)
+  errorCount   Int          @default(0)
+  /// Rapport détaillé (lignes, erreurs, doublons)
+  report       Json?
+  options      Json?
+  userId       String?
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt    DateTime     @default(now())
+  completedAt  DateTime?
+
+  @@index([createdAt])
+}
+
+// -----------------------------------------------------------------------------
+// Technique
+// -----------------------------------------------------------------------------
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+/// Fenêtres de limitation de débit (partagées entre instances)
+model RateLimit {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
