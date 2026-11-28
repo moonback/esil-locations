@@ -10,7 +10,10 @@ import { effectivePriceCents } from "@/lib/services/estimate";
 import { PUBLIC_PRODUCT_WHERE } from "@/lib/services/products";
 import { QuoteError, createQuoteRequest } from "@/lib/services/quotes";
 import { rateLimit } from "@/lib/services/rate-limit";
-import { todayInParis } from "@/lib/utils/dates";
+import { getAvailability } from "@/lib/services/availability";
+import { parseDay, todayInParis } from "@/lib/utils/dates";
+import { MAX_RENTAL_DAYS } from "@/config/business";
+import { isoDaySchema } from "@/lib/validation/common";
 import { contactSchema } from "@/lib/validation/contact";
 import { buildQuoteRequestSchema } from "@/lib/validation/quote";
 
@@ -73,6 +76,23 @@ export async function refreshCartAction(ids: unknown): Promise<{ items: CartRefr
     })),
     missing: parsed.data.filter((id) => !found.has(id)),
   };
+}
+
+// -----------------------------------------------------------------------------
+// Disponibilité sur une période (produits publics uniquement)
+// -----------------------------------------------------------------------------
+
+const availabilityInputSchema = z
+  .object({ ids: z.array(z.string().max(40).regex(/^[a-z0-9]+$/i)).min(1).max(100), start: isoDaySchema, end: isoDaySchema })
+  .refine((v) => v.end >= v.start && (parseDay(v.end).getTime() - parseDay(v.start).getTime()) / 86_400_000 <= MAX_RENTAL_DAYS);
+
+/** Exemplaires disponibles par produit ; `null` = stock non suivi (pas de limite). */
+export async function checkAvailabilityAction(input: unknown): Promise<Record<string, number | null>> {
+  const parsed = availabilityInputSchema.safeParse(input);
+  if (!parsed.success) return {};
+  const visible = await prisma.product.findMany({ where: { ...PUBLIC_PRODUCT_WHERE, id: { in: parsed.data.ids } }, select: { id: true } });
+  const availability = await getAvailability(visible.map((p) => p.id), parseDay(parsed.data.start), parseDay(parsed.data.end));
+  return Object.fromEntries([...availability].map(([id, a]) => [id, a.available]));
 }
 
 // -----------------------------------------------------------------------------

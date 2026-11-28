@@ -48,6 +48,12 @@ export const CART_MAX_QUANTITY = 999;
 export const CATALOG_PAGE_SIZE = 24;
 export const MAX_RENTAL_DAYS = 365;
 export const MAX_BOOKING_HORIZON_DAYS = 365 * 2;
+// shortcut: tampon fixe entre deux locations, à rendre réglable dans le back-office une fois la décision D4 (ROADMAP) prise.
+export const RESERVATION_BUFFER_DAYS = 0;
+
+export const RESERVATION_STATUS_LABELS = { PENDING: "En attente", CONFIRMED: "Confirmée", CANCELLED: "Annulée" } as const;
+export const RESERVATION_SOURCE_LABELS = { QUOTE: "Demande de devis", MANUAL: "Réservation manuelle", MAINTENANCE: "Maintenance / indisponibilité" } as const;
+export type ReservationSourceKey = keyof typeof RESERVATION_SOURCE_LABELS;
 
 /** Pages éditoriales gérées dans le back-office. */
 export const EDITORIAL_PAGES = [

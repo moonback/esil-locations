@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db/prisma";
 import { createQuoteRequest, updateQuoteStatus } from "@/lib/services/quotes";
+import { cancelReservation, createManualReservation } from "@/lib/services/availability";
 import { buildQuoteRequestSchema } from "@/lib/validation/quote";
 import { resetDatabase, seedCategory, seedProduct, seedUser } from "../support/db";
 
@@ -65,6 +66,43 @@ describe("création d'une demande de devis", () => {
     expect(await prisma.quote.count()).toBe(0);
   });
 
+  it("réserve le stock sur les dates : deux demandes simultanées sur le dernier exemplaire, une seule aboutit", async () => {
+    const p = await seedProduct({ name: "Borne", slug: "borne", price: "140", stockQuantity: 1 });
+    const results = await Promise.allSettled([
+      createQuoteRequest(request([{ productId: p.id, quantity: 1 }]), meta),
+      createQuoteRequest(request([{ productId: p.id, quantity: 1 }]), meta),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((r) => r.status === "rejected");
+    expect(rejected?.status === "rejected" && String(rejected.reason)).toMatch(/plus disponible sur ces dates/);
+    expect(await prisma.reservation.count({ where: { productId: p.id, status: "PENDING", source: "QUOTE" } })).toBe(1);
+  });
+
+  it("une indisponibilité (maintenance) bloque sa période seulement", async () => {
+    const p = await seedProduct({ name: "Lyre", slug: "lyre", price: "40", stockQuantity: 2 });
+    await prisma.reservation.create({
+      data: { productId: p.id, quantity: 2, startDate: new Date("2027-06-13T00:00:00Z"), endDate: new Date("2027-06-20T00:00:00Z"), status: "CONFIRMED", source: "MAINTENANCE" },
+    });
+    await expect(createQuoteRequest(request([{ productId: p.id, quantity: 1 }]), meta)).rejects.toThrow(/plus disponible/);
+    await prisma.reservation.updateMany({ data: { startDate: new Date("2027-06-14T00:00:00Z") } });
+    await expect(createQuoteRequest(request([{ productId: p.id, quantity: 2 }]), meta)).resolves.toMatchObject({ reference: expect.any(String) });
+  });
+
+  it("refuser libère le stock, accepter confirme, réactiver revérifie la disponibilité", async () => {
+    const p = await seedProduct({ name: "Machine à fumée", slug: "fumee", price: "30", stockQuantity: 1 });
+    const admin = await seedUser("ADMIN");
+    const first = await createQuoteRequest(request([{ productId: p.id, quantity: 1 }]), meta);
+    await updateQuoteStatus({ quoteId: first.id, status: "REJECTED", comment: null, notifyCustomer: false, userId: admin.id });
+    expect((await prisma.reservation.findFirstOrThrow({ where: { quoteId: first.id } })).status).toBe("CANCELLED");
+
+    const second = await createQuoteRequest(request([{ productId: p.id, quantity: 1 }]), meta);
+    await updateQuoteStatus({ quoteId: second.id, status: "ACCEPTED", comment: null, notifyCustomer: false, userId: admin.id });
+    expect((await prisma.reservation.findFirstOrThrow({ where: { quoteId: second.id } })).status).toBe("CONFIRMED");
+
+    await expect(updateQuoteStatus({ quoteId: first.id, status: "IN_PROGRESS", comment: null, notifyCustomer: false, userId: admin.id })).rejects.toThrow(/réactiver/);
+    expect((await prisma.quote.findUniqueOrThrow({ where: { id: first.id } })).status).toBe("REJECTED");
+  });
+
   it("refuse une quantité supérieure au stock déclaré", async () => {
     const p = await seedProduct({ name: "Borne", slug: "borne", price: "140", stockQuantity: 2 });
     await expect(createQuoteRequest(request([{ productId: p.id, quantity: 3 }]), meta)).rejects.toThrow(/2 exemplaire/);
@@ -79,5 +117,28 @@ describe("création d'une demande de devis", () => {
     const history = await prisma.quoteStatusHistory.findMany({ where: { quoteId: q.id }, orderBy: { createdAt: "asc" } });
     expect(history.map((h) => [h.fromStatus, h.toStatus])).toEqual([[null, "NEW"], ["NEW", "QUOTE_SENT"]]);
     expect(history[1]).toMatchObject({ userId: admin.id, notified: true, comment: "Devis envoyé par e-mail" });
+  });
+});
+
+describe("réservations saisies dans le back-office", () => {
+  beforeEach(resetDatabase);
+  const day = (v: string) => new Date(`${v}T00:00:00Z`);
+
+  it("contrôle le stock pour une réservation manuelle, pas pour une maintenance, et n'annule pas celles d'un devis", async () => {
+    const p = await seedProduct({ name: "Enceinte", slug: "enceinte", price: "50", stockQuantity: 2 });
+    const admin = await seedUser("ADMIN");
+    const base = { productId: p.id, startDate: day("2027-06-12"), endDate: day("2027-06-13"), note: null, userId: admin.id };
+    await createManualReservation({ ...base, source: "MANUAL", quantity: 2 });
+    await expect(createManualReservation({ ...base, source: "MANUAL", quantity: 1 })).rejects.toThrow(/plus disponible/);
+    await expect(createManualReservation({ ...base, source: "MAINTENANCE", quantity: 1 })).resolves.toMatchObject({ status: "CONFIRMED" });
+
+    const q = await createQuoteRequest(request([{ productId: p.id, quantity: 1 }]), meta).catch((e: unknown) => e);
+    expect(String(q)).toMatch(/plus disponible/);
+
+    const manual = await prisma.reservation.findFirstOrThrow({ where: { source: "MANUAL" } });
+    await cancelReservation(manual.id);
+    const quote = await createQuoteRequest(request([{ productId: p.id, quantity: 1 }]), meta);
+    const fromQuote = await prisma.reservation.findFirstOrThrow({ where: { quoteId: quote.id } });
+    await expect(cancelReservation(fromQuote.id)).rejects.toThrow(/devis/);
   });
 });

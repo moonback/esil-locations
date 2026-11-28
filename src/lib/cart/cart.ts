@@ -23,7 +23,17 @@ export const cartItemSchema = z.object({
 });
 
 export type CartItem = z.infer<typeof cartItemSchema>;
-export type CartState = { version: 1; items: CartItem[] };
+/** Dates de location choisies (YYYY-MM-DD, vides tant que non saisies), partagées par tout le panier. */
+export type CartPeriod = { start: string; end: string };
+export type CartState = { version: 1; items: CartItem[]; period?: CartPeriod };
+
+const dayOrEmpty = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/);
+export const cartPeriodSchema = z.object({ start: dayOrEmpty, end: dayOrEmpty });
+
+/** Période exploitable : deux dates, fin ≥ début. */
+export function completePeriod(period: CartPeriod | undefined): CartPeriod | null {
+  return period && period.start && period.end && period.end >= period.start ? period : null;
+}
 
 export const EMPTY_CART: CartState = { version: 1, items: [] };
 export const CART_STORAGE_KEY = "esil-selection-v1";
@@ -39,6 +49,7 @@ export type CartAction =
   | { type: "setQuantity"; productId: string; quantity: number }
   | { type: "remove"; productId: string }
   | { type: "clear" }
+  | { type: "setPeriod"; period: CartPeriod }
   | { type: "sync"; updates: { productId: string; name: string; slug: string; imageUrl: string | null; unitCents: number | null; priceUnit: string; maxQuantity: number | null }[]; removeIds: string[] };
 
 export function cartReducer(state: CartState, action: CartAction): CartState {
@@ -68,6 +79,11 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return { ...state, items: state.items.filter((i) => i.productId !== action.productId) };
     case "clear":
       return EMPTY_CART;
+    case "setPeriod": {
+      const parsed = cartPeriodSchema.safeParse(action.period);
+      if (!parsed.success || (state.period?.start === parsed.data.start && state.period?.end === parsed.data.end)) return state;
+      return { ...state, period: parsed.data };
+    }
     case "sync": {
       const byId = new Map(action.updates.map((u) => [u.productId, u]));
       const remove = new Set(action.removeIds);
@@ -91,7 +107,7 @@ export function parseStoredCart(raw: string | null): CartState {
   if (!raw) return EMPTY_CART;
   try {
     const data: unknown = JSON.parse(raw);
-    const parsed = z.object({ version: z.literal(1), items: z.array(z.unknown()) }).safeParse(data);
+    const parsed = z.object({ version: z.literal(1), items: z.array(z.unknown()), period: z.unknown().optional() }).safeParse(data);
     if (!parsed.success) return EMPTY_CART;
     const items = parsed.data.items
       .map((i) => cartItemSchema.safeParse(i))
@@ -99,7 +115,8 @@ export function parseStoredCart(raw: string | null): CartState {
       .map((r) => r.data)
       .slice(0, CART_MAX_LINES);
     const unique = [...new Map(items.map((i) => [i.productId, i])).values()];
-    return { version: 1, items: unique };
+    const period = cartPeriodSchema.safeParse(parsed.data.period);
+    return period.success ? { version: 1, items: unique, period: period.data } : { version: 1, items: unique };
   } catch {
     return EMPTY_CART;
   }
