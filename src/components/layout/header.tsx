@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Phone } from "lucide-react";
+import { Phone, UserRound } from "lucide-react";
 import { getPublicCategoryTree } from "@/lib/services/categories";
 import { getSiteSettings, telHref } from "@/lib/services/settings";
 import { Logo } from "./logo";
@@ -28,6 +28,9 @@ export async function Header() {
               {settings.phone}
             </a>
           ) : null}
+          <Link href="/espace-client" aria-label="Mon espace client" className="grid size-11 place-items-center rounded-full border border-white/12 transition-colors hover:border-white/35">
+            <UserRound className="size-[1.1rem]" aria-hidden="true" />
+          </Link>
           <CartButton />
           <Link
             href="/devis"

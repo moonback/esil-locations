@@ -183,6 +183,18 @@ ${button(adminUrl, "Voir dans le back-office")}`,
   return { subject, html, text };
 }
 
+export function customerLoginEmail(brand: EmailBrand, loginUrl: string) {
+  const body = `<h1 style="margin:0 0 16px;font-size:22px;">Votre lien de connexion</h1>
+<p>Cliquez sur le bouton ci-dessous pour accéder à votre espace client et suivre vos demandes de devis. Ce lien est valable 15 minutes et ne fonctionne qu'une fois.</p>
+${button(loginUrl, "Accéder à mon espace")}
+<p style="font-size:13px;color:#6b6e85;">Vous n'êtes pas à l'origine de cette demande ? Ignorez simplement ce message.</p>`;
+  return {
+    subject: `Votre lien de connexion — ${brand.companyName}`,
+    html: layout(brand, "Votre lien de connexion à l'espace client", body),
+    text: `Votre lien de connexion à l'espace client (valable 15 minutes, utilisable une fois) :\n${loginUrl}\n\nVous n'êtes pas à l'origine de cette demande ? Ignorez ce message.`,
+  };
+}
+
 export function priceUnitLabel(unit: PriceUnitKey | null): string {
   return unit ? PRICE_UNIT_LABELS[unit] : "";
 }

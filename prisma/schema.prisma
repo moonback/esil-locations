@@ -455,6 +455,44 @@ model Reservation {
   @@index([startDate])
 }
 
+// -----------------------------------------------------------------------------
+// Clients (séparés de User, réservé à l'équipe)
+// -----------------------------------------------------------------------------
+
+model Customer {
+  id          String            @id @default(cuid())
+  /// En minuscules ; vérifiée par le lien de connexion
+  email       String            @unique
+  lastLoginAt DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  sessions    CustomerSession[]
+}
+
+/// Lien de connexion à usage unique : seule l'empreinte SHA-256 du jeton est stockée.
+model CustomerLoginToken {
+  tokenHash String   @id
+  email     String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
+}
+
+/// Session client révocable : seule l'empreinte SHA-256 du cookie est stockée.
+model CustomerSession {
+  tokenHash  String   @id
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+  @@index([expiresAt])
+}
+
 model AuditLog {
   id         String   @id @default(cuid())
   userId     String?
