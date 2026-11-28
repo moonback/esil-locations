@@ -30,7 +30,7 @@ export function AdminSidebar({ items, user }: { items: NavItem[]; user: { name: 
                 href={item.href}
                 onClick={() => setOpen(false)}
                 aria-current={isActive(item.href) ? "page" : undefined}
-                className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors", isActive(item.href) ? "bg-violet text-white" : "text-paper/75 hover:bg-white/5 hover:text-paper")}
+                className={cn("admin-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold", isActive(item.href) ? "text-white" : "text-paper/75")}
               >
                 <Icon className="size-4" aria-hidden="true" />
                 <span className="flex-1">{item.label}</span>
