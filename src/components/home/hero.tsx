@@ -37,12 +37,22 @@ export function Hero({
     <section className="grain relative isolate overflow-hidden pt-[4.5rem]">
       {imageUrl ? (
         <div className="absolute inset-0 -z-20" aria-hidden="true">
-          <Image src={imageUrl} alt="" fill priority sizes="100vw" className="object-cover opacity-45" />
-          <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/30" />
+          <Image
+            src={imageUrl}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover opacity-55 motion-safe:animate-hero-zoom"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/75 to-ink/25" />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/20" />
         </div>
       ) : null}
       <div className="grid-lines absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden="true" />
       <StageBeams />
+      <div aria-hidden="true" className="pointer-events-none absolute top-[18%] right-[8%] hidden size-56 rounded-full bg-violet/20 blur-3xl motion-safe:animate-float sm:block" />
+      <div aria-hidden="true" className="pointer-events-none absolute right-[28%] bottom-[24%] hidden size-36 rounded-full bg-lime/10 blur-3xl motion-safe:animate-float [animation-delay:-3s] lg:block" />
       <div className="container-x relative flex min-h-[min(92dvh,56rem)] flex-col justify-center py-20">
         <p className="mb-8 inline-flex w-fit animate-rise items-center gap-2.5 rounded-full border border-white/12 bg-white/5 px-4 py-2 text-sm font-semibold backdrop-blur">
           <span className="size-2 animate-pulse-dot rounded-full bg-lime" aria-hidden="true" />
