@@ -34,7 +34,7 @@ export function Hero({
   const words = title.split(" ");
   const last = words.pop();
   return (
-    <section className="grain relative isolate overflow-hidden pt-[4.5rem]">
+    <section className="grain event-glow relative isolate overflow-hidden pt-[4.5rem]">
       <div className="absolute inset-0 -z-20" aria-hidden="true">
         <Image
           src={imageUrl || "/images/Fête.png"}
