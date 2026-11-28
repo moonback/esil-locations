@@ -127,6 +127,10 @@ Ces réponses conditionnent le modèle de données. Sans elles, les phases 2 à 
 
 **Estimation** : 3 semaines.
 
+> **État (28/11/2026) — premier incrément livré** : **espace client** (`/espace-client`) avec connexion par **lien magique**, qui vérifie l'adresse e-mail sans mot de passe. Le modèle `Customer` est séparé de `User`. Le lien est à usage unique (consommation atomique), expire après 15 minutes, et seule son empreinte SHA-256 est stockée. La connexion passe par un POST, pour que les messageries qui pré-ouvrent les liens ne les consomment pas. La session est **révocable** (`CustomerSession`, cookie `esil_client` distinct de la session de l'équipe, 30 jours). Débit limité par IP et par adresse ; même réponse que l'adresse soit connue ou non. Le client voit ses demandes de devis (statut, dates, lignes, estimation), rattachées par l'adresse vérifiée. Un test garantit qu'un client ne voit jamais les devis d'un autre.
+> **Choix** : `Order` / `OrderItem` et le tunnel en étapes sont **reportés à la phase 4**. Une commande sans paiement possible bloquerait du stock sans pouvoir aboutir.
+> **Reste à faire** : `Order` et tunnel (avec la phase 4) ; profil professionnel (SIRET, TVA intracommunautaire, D2) ; carnet d'adresses ; annulation (D8) ; « recommander à l'identique » ; e-mails J-2 et suivants (nécessitent la file de tâches) ; conversion devis → commande ; parcours E2E complet (dépend du paiement de test).
+
 ### Fonctionnalités
 
 - **Compte client** : inscription, connexion par lien magique ou mot de passe, mot de passe oublié, vérification de l'e-mail. Commande possible **en invité** (compte créé ensuite en un clic).
