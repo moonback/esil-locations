@@ -6,7 +6,7 @@ import { ProductVisual } from "./product-visual";
 
 export function ProductCard({ product, priority = false }: { product: ProductCardView; priority?: boolean }) {
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/8 bg-ink-2 transition-all duration-500 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:border-violet/50 hover:shadow-glow">
+    <article className="event-card group relative flex flex-col rounded-3xl border border-white/8 bg-ink-2">
       <div className="relative">
         <ProductVisual
           image={product.image}
