@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" fill="none">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#11152b"/><stop offset=".55" stop-color="#25205a"/><stop offset="1" stop-color="#080b13"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#8b78ff" stop-opacity=".85"/><stop offset="1" stop-color="#635bff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#39346c"/><stop offset="1" stop-color="#090b12"/></linearGradient>
+ <linearGradient id="beam"><stop stop-color="#d7f36a" stop-opacity="0"/><stop offset=".5" stop-color="#d7f36a" stop-opacity=".22"/><stop offset="1" stop-color="#d7f36a" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1920" height="1080" fill="url(#bg)"/>
+<ellipse cx="1260" cy="410" rx="600" ry="420" fill="url(#glow)" opacity=".8"/>
+<path d="M920 0 1230 0 1510 800 1250 800Z" fill="#a29dff" opacity=".08"/>
+<path d="M1450 0h150l-80 820h-230Z" fill="url(#beam)"/>
+<path d="M0 760Q470 650 920 760t1000 0v320H0Z" fill="url(#floor)"/>
+<path d="M900 760 1190 330l285 430" stroke="#a29dff" stroke-opacity=".5" stroke-width="8"/>
+<path d="M980 760 1190 410l210 350" stroke="#f7f7fb" stroke-opacity=".25" stroke-width="3"/>
+<path d="M1080 760V520h220v240" fill="#171b2b" stroke="#a29dff" stroke-opacity=".6" stroke-width="5"/>
+<path d="M1120 760V560h140v200" fill="#635bff" fill-opacity=".2"/>
+<g fill="#d7f36a"><circle cx="1150" cy="565" r="7"/><circle cx="1190" cy="565" r="7"/><circle cx="1230" cy="565" r="7"/></g>
+<path d="M1470 760V500h190v260" fill="#111522" stroke="#d7f36a" stroke-opacity=".5" stroke-width="5"/>
+<path d="M1490 520h150v210h-150z" fill="#635bff" fill-opacity=".18"/>
+<path d="M1510 545h110M1510 575h110M1510 605h110" stroke="#a29dff" stroke-width="5" stroke-linecap="round"/>
+<g fill="#f7f7fb" fill-opacity=".55"><circle cx="1040" cy="250" r="5"/><circle cx="1380" cy="190" r="4"/><circle cx="1650" cy="320" r="5"/><circle cx="900" cy="400" r="3"/><circle cx="1770" cy="500" r="3"/></g>
+<path d="M0 930Q460 840 920 930t1000 0" stroke="#635bff" stroke-opacity=".4" stroke-width="3"/>
+</svg>
