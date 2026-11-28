@@ -8,7 +8,7 @@ export function MonthlyChart({ data }: { data: MonthlyStat[] }) {
   return (
     <figure>
       <figcaption className="sr-only">Demandes de devis reçues par mois sur 12 mois ({total} au total)</figcaption>
-      <div className="flex h-56 gap-3" aria-hidden="true">
+      <div className="flex h-56 gap-3 sm:h-64" aria-hidden="true">
         <div className="flex flex-col justify-between pb-6 text-right text-xs text-muted-2 tabular-nums">
           {ticks.map((t) => (
             <span key={t}>{t}</span>
@@ -20,10 +20,10 @@ export function MonthlyChart({ data }: { data: MonthlyStat[] }) {
           {data.map((d) => (
             <div key={d.month} className="group relative flex h-full flex-1 flex-col justify-end">
               <div
-                className="mx-auto w-full max-w-7 rounded-t-[4px] bg-violet transition-colors group-hover:bg-violet-300"
+                className="mx-auto w-full max-w-7 rounded-t-[5px] bg-[linear-gradient(180deg,var(--color-violet-300),var(--color-violet-600))] shadow-[0_0_18px_rgb(99_91_255_/.18)] transition-[filter,box-shadow] group-hover:brightness-125 group-hover:shadow-[0_0_22px_rgb(162_157_255_/.35)]"
                 style={{ height: `${(d.count / max) * 100}%`, minHeight: d.count > 0 ? 2 : 0 }}
               />
-              <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 rounded-xl border border-white/10 bg-ink px-3 py-2 text-xs whitespace-nowrap shadow-lift group-hover:block">
+              <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 rounded-xl border border-violet/25 bg-ink-2 px-3 py-2 text-xs whitespace-nowrap shadow-lift group-hover:block">
                 <p className="font-semibold text-paper">{d.label}</p>
                 <p className="text-muted">{d.count} demande{d.count > 1 ? "s" : ""} · {d.accepted} acceptée{d.accepted > 1 ? "s" : ""}</p>
               </div>
