@@ -29,3 +29,24 @@ export async function resolveLegacyUpload(pathname: string): Promise<string | nu
   });
   return image?.url ?? null;
 }
+
+const LEGACY_CATEGORY_PREFIXES = ["/categorie-produit/", "/type-materiel/", "/product-category/"];
+
+/**
+ * Destination finale d'une ancienne URL à slash final (« /produit/x/ »), calculée
+ * en une fois pour éviter les chaînes de redirections.
+ */
+export async function resolveTrailingSlashTarget(cleanPath: string): Promise<string> {
+  const prefix = LEGACY_CATEGORY_PREFIXES.find((p) => `${cleanPath}/`.startsWith(p));
+  if (prefix) return resolveLegacyCategoryPath(cleanPath.slice(prefix.length).split("/"));
+  const product = /^\/produit\/([^/]+)$/.exec(cleanPath);
+  if (product?.[1]) {
+    const slug = decodeURIComponent(product[1]);
+    const exists = await prisma.product.findUnique({ where: { slug }, select: { id: true } });
+    if (!exists) {
+      const legacy = await prisma.product.findFirst({ where: { legacySlug: slug, status: "PUBLISHED" }, select: { slug: true } });
+      if (legacy) return `/produit/${legacy.slug}`;
+    }
+  }
+  return cleanPath;
+}

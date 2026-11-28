@@ -59,8 +59,8 @@ export const slugSchema = z
 /** Montant décimal positif saisi en texte ("12,50") ; "" → null. */
 export const moneyInputSchema = z
   .string()
-  .trim()
-  .transform((v) => v.replace(/\s/g, "").replace(",", "."))
+  .optional()
+  .transform((v) => (v ?? "").trim().replace(/\s/g, "").replace(",", "."))
   .refine((v) => v === "" || /^\d{1,8}(\.\d{1,2})?$/.test(v), { message: "Montant invalide (ex. 45 ou 45,50)" })
   .transform((v) => (v === "" ? null : v));
 

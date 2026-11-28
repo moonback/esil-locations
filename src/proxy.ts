@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import NextAuth from "next-auth";
 import { authConfig } from "@/lib/auth/auth.config";
+import { resolveTrailingSlashTarget } from "@/lib/services/legacy";
 import { findRedirect, normalizePath, recordRedirectHit } from "@/lib/services/redirects";
 
 const { auth } = NextAuth(authConfig);
@@ -15,6 +16,9 @@ export default auth(async (request) => {
   const { pathname, search } = request.nextUrl;
 
   if (pathname.startsWith("/admin")) {
+    if (pathname.length > 6 && pathname.endsWith("/")) {
+      return NextResponse.redirect(new URL(pathname.replace(/\/+$/, "") + search, request.nextUrl), 308);
+    }
     const isLogin = pathname === "/admin/connexion";
     if (!request.auth?.user && !isLogin) {
       const url = new URL("/admin/connexion", request.nextUrl);
@@ -33,6 +37,13 @@ export default auth(async (request) => {
         const target = new URL(match.toPath, request.nextUrl);
         if (!match.toPath.includes("?") && search) target.search = search;
         return NextResponse.redirect(target, match.statusCode === 302 ? 302 : 301);
+      }
+      // Anciennes URLs WordPress à slash final : une seule redirection 301 vers la page finale.
+      if (pathname.length > 1 && pathname.endsWith("/")) {
+        const clean = pathname.replace(/\/+$/, "") || "/";
+        const target = new URL(await resolveTrailingSlashTarget(clean), request.nextUrl);
+        target.search = search;
+        return NextResponse.redirect(target, 301);
       }
     } catch (error) {
       console.error("[proxy] redirections indisponibles", error instanceof Error ? error.message : error);

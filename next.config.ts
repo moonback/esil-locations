@@ -33,6 +33,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Le slash final des anciennes URLs WordPress est traité par le proxy (une seule redirection 301).
+  skipTrailingSlashRedirect: true,
   reactStrictMode: true,
   typedRoutes: false,
   images: {
@@ -55,6 +57,7 @@ const nextConfig: NextConfig = {
     // Motifs génériques WordPress/WooCommerce (301). Les correspondances précises
     // (produits, catégories, pages) sont gérées en base : /admin/redirections.
     return [
+      { source: "/boutique", destination: "/catalogue", statusCode: 301 },
       { source: "/boutique/page/:n(\\d+)", destination: "/catalogue?page=:n", statusCode: 301 },
       { source: "/shop/page/:n(\\d+)", destination: "/catalogue?page=:n", statusCode: 301 },
       { source: "/product/:slug", destination: "/produit/:slug", statusCode: 301 },

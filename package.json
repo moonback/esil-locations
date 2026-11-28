@@ -21,11 +21,11 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "demo:seed": "tsx --conditions=react-server prisma/demo-seed.ts",
     "user:create": "tsx scripts/create-user.ts",
     "postinstall": "prisma generate",
     "import:woocommerce": "tsx --conditions=react-server scripts/import-woocommerce.ts",
-    "import:images": "tsx --conditions=react-server scripts/import-woocommerce.ts --images"
+    "import:images": "tsx --conditions=react-server scripts/import-woocommerce.ts --images",
+    "check": "npm run typecheck && npm run lint && npm run test:unit"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -62,14 +62,13 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
-    "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vite-tsconfig-paths": "^6.1.1",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   }
 }
