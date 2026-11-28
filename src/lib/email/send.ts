@@ -63,9 +63,9 @@ async function sendWithConsole(msg: EmailMessage): Promise<EmailResult> {
   if (process.env.NODE_ENV !== "production") {
     try {
       const dir = path.resolve("storage/outbox");
-      await mkdir(dir, { recursive: true });
+      await mkdir(/*turbopackIgnore: true*/ dir, { recursive: true });
       const file = `${new Date().toISOString().replace(/[:.]/g, "-")}-${msg.tag ?? "mail"}.html`;
-      await writeFile(path.join(dir, file), `<!-- To: ${msg.to} | Subject: ${msg.subject} -->\n${msg.html}`);
+      await writeFile(/*turbopackIgnore: true*/ path.join(dir, file), `<!-- To: ${msg.to} | Subject: ${msg.subject} -->\n${msg.html}`);
     } catch {
       // l'écriture de l'aperçu est facultative
     }

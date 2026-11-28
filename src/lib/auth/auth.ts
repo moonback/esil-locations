@@ -23,6 +23,15 @@ class RateLimitedError extends CredentialsSignin {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  logger: {
+    // Les échecs d'identifiants sont attendus : on ne journalise que les vraies erreurs.
+    error(error) {
+      // `type` survit à la minification (contrairement au nom de classe).
+      const type = (error as { type?: string }).type;
+      if (type === "CredentialsSignin") return;
+      console.error("[auth]", type ?? error.name, error.message);
+    },
+  },
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },

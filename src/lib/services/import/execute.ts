@@ -16,7 +16,7 @@ import { mapColumns, toWooRow, type ColumnMapping, type WooRow } from "./woocomm
 export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 
 function importDir(): string {
-  return path.resolve(process.env.UPLOAD_DIR || "./storage/uploads", "..", "imports");
+  return path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR || "./storage/uploads", "..", "imports");
 }
 
 function jobFile(jobId: string): string {
@@ -47,13 +47,13 @@ export async function createImportJob(fileName: string, text: string, userId: st
   const job = await prisma.importJob.create({
     data: { fileName: fileName.slice(0, 200), status: "PREVIEW", totalRows: analyzed.rows.length, userId },
   });
-  await mkdir(importDir(), { recursive: true });
-  await writeFile(jobFile(job.id), text, "utf8");
+  await mkdir(/*turbopackIgnore: true*/ importDir(), { recursive: true });
+  await writeFile(/*turbopackIgnore: true*/ jobFile(job.id), text, "utf8");
   return { job, analyzed };
 }
 
 export async function readImportText(jobId: string): Promise<string> {
-  return readFile(jobFile(jobId), "utf8");
+  return readFile(/*turbopackIgnore: true*/ jobFile(jobId), "utf8");
 }
 
 /** Étape 2 : prévisualisation (recalculée à chaque changement d'option). */
@@ -109,7 +109,7 @@ function additionalInfoFromDimensions(r: WooRow): string | null {
 }
 
 /** Étape 3 : exécution. Chaque produit est traité indépendamment ; le rapport détaille chaque ligne. */
-export async function executeImport(jobId: string, options: ImportOptions, userId: string) {
+export async function executeImport(jobId: string, options: ImportOptions, _userId: string) {
   const job = await prisma.importJob.findUnique({ where: { id: jobId } });
   if (!job) throw new Error("Import introuvable.");
   if (job.status !== "PREVIEW") throw new Error("Cet import a déjà été exécuté.");

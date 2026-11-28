@@ -29,13 +29,16 @@ export function CatalogSearch() {
   const { update, isPending, searchParams } = useUpdateParams();
   const current = searchParams.get("q") ?? "";
   const [value, setValue] = useState(current);
+  const [seen, setSeen] = useState(current);
   const lastSent = useRef(current);
+  // URL modifiée ailleurs (lien, retour arrière) : on resynchronise le champ pendant le rendu.
+  if (current !== seen) {
+    setSeen(current);
+    if (current !== value.trim()) setValue(current);
+  }
   useEffect(() => {
-    if (current !== lastSent.current) {
-      lastSent.current = current;
-      setValue(current);
-    }
-  }, [current]);
+    lastSent.current = seen;
+  }, [seen]);
   useEffect(() => {
     if (value.trim() === lastSent.current.trim()) return;
     const t = setTimeout(() => {
@@ -98,12 +101,16 @@ export function SortSelect() {
 
 export function PriceAndAvailabilityFilter({ range }: { range: { min: number; max: number } | null }) {
   const { update, searchParams } = useUpdateParams();
-  const [min, setMin] = useState(searchParams.get("prix_min") ?? "");
-  const [max, setMax] = useState(searchParams.get("prix_max") ?? "");
-  useEffect(() => {
-    setMin(searchParams.get("prix_min") ?? "");
-    setMax(searchParams.get("prix_max") ?? "");
-  }, [searchParams]);
+  const urlMin = searchParams.get("prix_min") ?? "";
+  const urlMax = searchParams.get("prix_max") ?? "";
+  const [min, setMin] = useState(urlMin);
+  const [max, setMax] = useState(urlMax);
+  const [seen, setSeen] = useState(`${urlMin}|${urlMax}`);
+  if (seen !== `${urlMin}|${urlMax}`) {
+    setSeen(`${urlMin}|${urlMax}`);
+    setMin(urlMin);
+    setMax(urlMax);
+  }
   const apply = () => update({ prix_min: min.replace(/\D/g, "") || null, prix_max: max.replace(/\D/g, "") || null });
   const onlyAvailable = searchParams.get("dispo") === "1";
   return (

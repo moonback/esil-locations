@@ -41,6 +41,7 @@ export default async function HomePage() {
         stats={hp.stats}
         productCount={productCount}
         categoryNames={categories.map((c) => c.name)}
+        imageUrl={settings.heroImageUrl}
       />
 
       <section className="container-x py-24" aria-labelledby="intro-title">

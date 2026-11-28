@@ -11,15 +11,11 @@ import { useCart } from "./use-cart";
 export function useCartSync() {
   const { items, isReady, dispatch } = useCart();
   const [removed, setRemoved] = useState<string[]>([]);
-  const [synced, setSynced] = useState(false);
   const done = useRef(false);
   useEffect(() => {
     if (!isReady || done.current) return;
     done.current = true;
-    if (!items.length) {
-      setSynced(true);
-      return;
-    }
+    if (!items.length) return;
     const names = new Map(items.map((i) => [i.productId, i.name]));
     refreshCartAction(items.map((i) => i.productId))
       .then((res) => {
@@ -32,8 +28,7 @@ export function useCartSync() {
         });
         setRemoved(removeIds.map((id) => names.get(id) ?? "Un produit"));
       })
-      .catch(() => undefined)
-      .finally(() => setSynced(true));
+      .catch(() => undefined);
   }, [isReady, items, dispatch]);
-  return { removed, synced };
+  return { removed };
 }

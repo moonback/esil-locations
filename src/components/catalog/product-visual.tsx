@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { createElement } from "react";
 import { Boxes, Gamepad2, Lightbulb, Package, Sparkles, Speaker, Tv, Tent } from "lucide-react";
 import { type ProductImageView } from "@/types/catalog";
 import { normalizeSearch } from "@/lib/utils/text";
@@ -50,7 +51,6 @@ export function ProductVisual({
       </div>
     );
   }
-  const Icon = iconFor(`${hint} ${name}`);
   const hue = hueFor(name);
   return (
     <div
@@ -62,7 +62,7 @@ export function ProductVisual({
       aria-label={`${name} — photo à venir`}
     >
       <div className="grid-lines absolute inset-0 opacity-60" aria-hidden="true" />
-      <Icon className={cn("relative size-14 text-paper/70 transition-transform duration-700", imgClassName)} strokeWidth={1.25} aria-hidden="true" />
+      {createElement(iconFor(`${hint} ${name}`), { className: cn("relative size-14 text-paper/70 transition-transform duration-700", imgClassName), strokeWidth: 1.25, "aria-hidden": true })}
     </div>
   );
 }

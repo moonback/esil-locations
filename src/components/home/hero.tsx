@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArrowRight, Search } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -20,6 +21,7 @@ export function Hero({
   stats,
   productCount,
   categoryNames,
+  imageUrl,
 }: {
   eyebrow: string;
   title: string;
@@ -27,11 +29,18 @@ export function Hero({
   stats: { value: string; label: string }[];
   productCount: number;
   categoryNames: string[];
+  imageUrl?: string | null;
 }) {
   const words = title.split(" ");
   const last = words.pop();
   return (
     <section className="grain relative isolate overflow-hidden pt-[4.5rem]">
+      {imageUrl ? (
+        <div className="absolute inset-0 -z-20" aria-hidden="true">
+          <Image src={imageUrl} alt="" fill priority sizes="100vw" className="object-cover opacity-45" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/30" />
+        </div>
+      ) : null}
       <div className="grid-lines absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden="true" />
       <StageBeams />
       <div className="container-x relative flex min-h-[min(92dvh,56rem)] flex-col justify-center py-20">

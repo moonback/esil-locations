@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Loader2, Send, ShoppingBag } from "lucide-react";
 import { EVENT_TYPES } from "@/config/business";
@@ -29,7 +29,7 @@ export function QuoteForm({ formToken, today }: { formToken: string; today: stri
     handleSubmit,
     setValue,
     setError,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<QuoteRequestInput, unknown, QuoteRequest>({
     resolver: zodResolver(schema),
@@ -57,7 +57,7 @@ export function QuoteForm({ formToken, today }: { formToken: string; today: stri
     setValue("items", items.map((i) => ({ productId: i.productId, quantity: i.quantity })), { shouldValidate: false });
   }, [items, setValue]);
 
-  const start = watch("eventStartDate");
+  const start = useWatch({ control, name: "eventStartDate" });
 
   const onSubmit = handleSubmit((values) => {
     setServerError(null);

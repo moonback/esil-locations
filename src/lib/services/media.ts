@@ -11,7 +11,7 @@ const MAX_DIMENSION = 2400;
 export class MediaError extends Error {}
 
 export function uploadRoot(): string {
-  return path.resolve(process.env.UPLOAD_DIR || "./storage/uploads");
+  return path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR || "./storage/uploads");
 }
 
 export function maxUploadBytes(): number {
@@ -58,8 +58,8 @@ export async function processAndStoreImage(input: Buffer, folder = "products", m
   const now = new Date();
   const key = `${folder}/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomBytes(12).toString("hex")}.webp`;
   const full = resolveStorageKey(key);
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, data);
+  await mkdir(/*turbopackIgnore: true*/ path.dirname(full), { recursive: true });
+  await writeFile(/*turbopackIgnore: true*/ full, data);
   return { storageKey: key, url: `/media/${key}`, width: info.width, height: info.height, sizeBytes: data.byteLength, mimeType: "image/webp" };
 }
 
@@ -76,7 +76,7 @@ export async function storeUploadedFile(file: File, folder = "products"): Promis
 export async function deleteStoredFile(storageKey: string | null | undefined): Promise<void> {
   if (!storageKey) return;
   try {
-    await rm(resolveStorageKey(storageKey), { force: true });
+    await rm(/*turbopackIgnore: true*/ resolveStorageKey(storageKey), { force: true });
   } catch {
     // fichier déjà absent : rien à faire
   }
@@ -85,9 +85,9 @@ export async function deleteStoredFile(storageKey: string | null | undefined): P
 export async function readStoredFile(storageKey: string): Promise<{ data: Buffer; size: number } | null> {
   try {
     const full = resolveStorageKey(storageKey);
-    const s = await stat(full);
+    const s = await stat(/*turbopackIgnore: true*/ full);
     if (!s.isFile()) return null;
-    return { data: await readFile(full), size: s.size };
+    return { data: await readFile(/*turbopackIgnore: true*/ full), size: s.size };
   } catch {
     return null;
   }
