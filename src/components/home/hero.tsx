@@ -35,20 +35,18 @@ export function Hero({
   const last = words.pop();
   return (
     <section className="grain relative isolate overflow-hidden pt-[4.5rem]">
-      {imageUrl ? (
-        <div className="absolute inset-0 -z-20" aria-hidden="true">
-          <Image
-            src={imageUrl}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover opacity-55 motion-safe:animate-hero-zoom"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/75 to-ink/25" />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/20" />
-        </div>
-      ) : null}
+      <div className="absolute inset-0 -z-20" aria-hidden="true">
+        <Image
+          src={imageUrl || "/images/hero-event.svg"}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover opacity-65 motion-safe:animate-hero-zoom"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/70 to-ink/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/15" />
+      </div>
       <div className="grid-lines absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden="true" />
       <StageBeams />
       <div aria-hidden="true" className="pointer-events-none absolute top-[18%] right-[8%] hidden size-56 rounded-full bg-violet/20 blur-3xl motion-safe:animate-float sm:block" />
