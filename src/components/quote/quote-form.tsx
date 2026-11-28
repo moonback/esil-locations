@@ -19,7 +19,8 @@ import { AvailabilityWarning, EstimateSummary, RemovedNotice } from "@/component
 
 export function QuoteForm({ formToken, today }: { formToken: string; today: string }) {
   const router = useRouter();
-  const { cart, items, isReady, dispatch } = useCart();
+  const { cart, items, isReady, dispatch, estimate } = useCart();
+  const lineCents = new Map(estimate.lines.map((l) => [l.key, l.lineCents]));
   const { removed } = useCartSync();
   const { availability } = useAvailability(items.map((i) => i.productId));
   const [serverError, setServerError] = useState<string | null>(null);
@@ -221,7 +222,7 @@ export function QuoteForm({ formToken, today }: { formToken: string; today: stri
                     <span className="font-bold text-lime">{i.quantity}×</span> {i.name}
                     <AvailabilityWarning quantity={i.quantity} available={availability?.[i.productId]} />
                   </span>
-                  <span className="shrink-0 text-muted">{i.unitCents === null ? "sur devis" : formatCents(i.unitCents * i.quantity)}</span>
+                  <span className="shrink-0 text-muted">{i.unitCents === null ? "sur devis" : formatCents(lineCents.get(i.productId) ?? 0)}</span>
                 </li>
               ))}
             </ul>

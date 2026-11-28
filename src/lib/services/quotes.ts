@@ -70,8 +70,10 @@ export async function createQuoteRequest(input: QuoteRequest, meta: { ipHash: st
   const estimate = computeEstimate(
     input.items.map((i) => {
       const p = byId.get(i.productId);
-      return { key: i.productId, quantity: i.quantity, unitCents: p ? effectivePriceCents(p.priceAmount, p.salePriceAmount) : null };
+      return { key: i.productId, quantity: i.quantity, unitCents: p ? effectivePriceCents(p.priceAmount, p.salePriceAmount) : null, priceUnit: p?.priceUnit };
     }),
+    // Durée relue depuis les dates validées de la demande, jamais depuis le panier.
+    { start: input.eventStartDate, end: input.eventEndDate },
   );
 
   const clean = (v: string | undefined) => (v ? stripTags(v) : null);
@@ -121,6 +123,7 @@ export async function createQuoteRequest(input: QuoteRequest, meta: { ipHash: st
                   quantity: line.quantity,
                   unitPrice: line.unitCents === null ? null : centsToDecimalString(line.unitCents),
                   priceUnit: p?.priceUnit ?? null,
+                  rentalUnits: line.units,
                   lineTotal: line.lineCents === null ? null : centsToDecimalString(line.lineCents),
                 };
               }),

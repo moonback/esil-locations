@@ -12,6 +12,7 @@ import { QuoteError, createQuoteRequest } from "@/lib/services/quotes";
 import { rateLimit } from "@/lib/services/rate-limit";
 import { getAvailability } from "@/lib/services/availability";
 import { parseDay, todayInParis } from "@/lib/utils/dates";
+import { toCents } from "@/lib/utils/money";
 import { MAX_RENTAL_DAYS } from "@/config/business";
 import { isoDaySchema } from "@/lib/validation/common";
 import { contactSchema } from "@/lib/validation/contact";
@@ -41,6 +42,7 @@ export type CartRefreshItem = {
   imageUrl: string | null;
   unitCents: number | null;
   priceUnit: string;
+  depositCents: number | null;
   maxQuantity: number | null;
   isAvailable: boolean;
 };
@@ -57,6 +59,7 @@ export async function refreshCartAction(ids: unknown): Promise<{ items: CartRefr
       priceAmount: true,
       salePriceAmount: true,
       priceUnit: true,
+      depositAmount: true,
       stockQuantity: true,
       isAvailable: true,
       images: { where: { status: "READY" }, orderBy: { position: "asc" }, take: 1, select: { url: true } },
@@ -71,6 +74,7 @@ export async function refreshCartAction(ids: unknown): Promise<{ items: CartRefr
       imageUrl: p.images[0]?.url ?? null,
       unitCents: effectivePriceCents(p.priceAmount, p.salePriceAmount),
       priceUnit: p.priceUnit,
+      depositCents: toCents(p.depositAmount),
       maxQuantity: p.stockQuantity,
       isAvailable: p.isAvailable,
     })),

@@ -50,6 +50,8 @@ export const MAX_RENTAL_DAYS = 365;
 export const MAX_BOOKING_HORIZON_DAYS = 365 * 2;
 // shortcut: tampon fixe entre deux locations, à rendre réglable dans le back-office une fois la décision D4 (ROADMAP) prise.
 export const RESERVATION_BUFFER_DAYS = 0;
+// shortcut: taux unique (points de base, 2000 = 20 %) sur des tarifs TTC ; passer à Product.vatRate si un taux réduit apparaît ou selon D2 (HT pros).
+export const VAT_RATE_BP = 2000;
 
 export const RESERVATION_STATUS_LABELS = { PENDING: "En attente", CONFIRMED: "Confirmée", CANCELLED: "Annulée" } as const;
 export const RESERVATION_SOURCE_LABELS = { QUOTE: "Demande de devis", MANUAL: "Réservation manuelle", MAINTENANCE: "Maintenance / indisponibilité" } as const;

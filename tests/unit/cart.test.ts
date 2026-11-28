@@ -36,8 +36,8 @@ describe("panier de sélection", () => {
   it("synchronise avec les données serveur et retire les produits disparus", () => {
     let s = cartReducer(EMPTY_CART, { type: "add", item: item("a"), quantity: 5 });
     s = cartReducer(s, { type: "add", item: item("b"), quantity: 1 });
-    s = cartReducer(s, { type: "sync", updates: [{ productId: "a", name: "Nouveau nom", slug: "a", imageUrl: null, unitCents: 2500, priceUnit: "PER_DAY", maxQuantity: 2 }], removeIds: ["b"] });
-    expect(s.items).toEqual([expect.objectContaining({ productId: "a", name: "Nouveau nom", unitCents: 2500, quantity: 2 })]);
+    s = cartReducer(s, { type: "sync", updates: [{ productId: "a", name: "Nouveau nom", slug: "a", imageUrl: null, unitCents: 2500, priceUnit: "PER_DAY", depositCents: 15000, maxQuantity: 2 }], removeIds: ["b"] });
+    expect(s.items).toEqual([expect.objectContaining({ productId: "a", name: "Nouveau nom", unitCents: 2500, depositCents: 15000, quantity: 2 })]);
   });
   it("neutralise une URL d'image externe injectée dans le stockage", () => {
     const stored = JSON.stringify({ version: 1, items: [{ ...item("a"), imageUrl: "https://evil.example/x.png", quantity: 1, addedAt: 1 }] });

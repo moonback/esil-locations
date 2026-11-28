@@ -58,13 +58,13 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
                       {i.productRef ? <p className="text-xs text-muted">Réf. {i.productRef}</p> : null}
                     </td>
                     <td>{i.quantity}</td>
-                    <td className="whitespace-nowrap">{formatPrice(i.unitPrice) ? `${formatPrice(i.unitPrice)} ${i.priceUnit ? PRICE_UNIT_LABELS[i.priceUnit] : ""}` : <span className="text-muted">sur devis</span>}</td>
+                    <td className="whitespace-nowrap">{formatPrice(i.unitPrice) ? `${formatPrice(i.unitPrice)} ${i.priceUnit ? PRICE_UNIT_LABELS[i.priceUnit] : ""}${i.rentalUnits && i.rentalUnits > 1 ? ` × ${i.rentalUnits}` : ""}` : <span className="text-muted">sur devis</span>}</td>
                     <td className="whitespace-nowrap font-semibold">{formatPrice(i.lineTotal) ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </Table>
-            <p className="mt-4 text-right text-sm">Estimation indicative (tarifs au moment de la demande) : <strong className="text-lg">{formatPrice(q.estimatedTotal) ?? "0 €"}</strong>{q.hasUnpricedItems ? <span className="text-muted"> + articles sur devis</span> : null}</p>
+            <p className="mt-4 text-right text-sm">Estimation TTC (tarifs et durée au moment de la demande) : <strong className="text-lg">{formatPrice(q.estimatedTotal) ?? "0 €"}</strong>{q.hasUnpricedItems ? <span className="text-muted"> + articles sur devis</span> : null}</p>
           </Panel>
           {q.comments || q.additionalInfo ? (
             <Panel title="Message du client">
