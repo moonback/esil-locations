@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { computeEstimate } from "@/lib/services/estimate";
-import { CART_STORAGE_KEY, EMPTY_CART, cartCount, cartReducer, parseStoredCart, type CartAction, type CartState } from "@/lib/cart/cart";
+import { CART_STORAGE_KEY, EMPTY_CART, cartCount, completePeriod, cartReducer, parseStoredCart, type CartAction, type CartState } from "@/lib/cart/cart";
 
 /**
  * Store externe minimal : source de vérité unique, persistée en localStorage,
@@ -70,8 +70,12 @@ export function useCart() {
   const cart = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const isReady = useSyncExternalStore(subscribe, getHydrated, getServerHydrated);
   const estimate = useMemo(
-    () => computeEstimate(cart.items.map((i) => ({ key: i.productId, quantity: i.quantity, unitCents: i.unitCents }))),
-    [cart.items],
+    () =>
+      computeEstimate(
+        cart.items.map((i) => ({ key: i.productId, quantity: i.quantity, unitCents: i.unitCents, priceUnit: i.priceUnit, depositCents: i.depositCents })),
+        completePeriod(cart.period),
+      ),
+    [cart.items, cart.period],
   );
   const dispatch = useCallback((action: CartAction) => dispatchCart(action), []);
   return { cart, items: cart.items, count: cartCount(cart), lineCount: cart.items.length, estimate, isReady, dispatch };

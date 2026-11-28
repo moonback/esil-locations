@@ -53,6 +53,18 @@ describe("création d'une demande de devis", () => {
     expect((await prisma.product.findUniqueOrThrow({ where: { id: lyre.id } })).quoteCount).toBe(1);
   });
 
+  it("applique la durée demandée au tarif journalier, côté serveur", async () => {
+    const day = await seedProduct({ name: "Projecteur", slug: "projecteur", price: "30.00", priceUnit: "PER_DAY" });
+    const flat = await seedProduct({ name: "Écran", slug: "ecran", price: "50.00" });
+    // Du 12 au 13 juin = 2 jours : 30 × 2 × 3 + 50
+    const created = await createQuoteRequest(request([{ productId: day.id, quantity: 3 }, { productId: flat.id, quantity: 1 }]), meta);
+    const quote = await prisma.quote.findUniqueOrThrow({ where: { id: created.id }, include: { items: true } });
+    expect(quote.estimatedTotal.toString()).toBe("230");
+    expect(quote.items.find((i) => i.productId === day.id)).toMatchObject({ rentalUnits: 2 });
+    expect(quote.items.find((i) => i.productId === day.id)?.lineTotal?.toString()).toBe("180");
+    expect(quote.items.find((i) => i.productId === flat.id)).toMatchObject({ rentalUnits: 1 });
+  });
+
   it("refuse un produit non publié, masqué ou indisponible", async () => {
     const draft = await seedProduct({ name: "Brouillon", slug: "brouillon", price: "10", status: "DRAFT" });
     await expect(createQuoteRequest(request([{ productId: draft.id, quantity: 1 }]), meta)).rejects.toThrow(/plus proposé/);

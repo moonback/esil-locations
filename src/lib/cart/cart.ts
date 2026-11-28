@@ -17,6 +17,8 @@ export const cartItemSchema = z.object({
     .transform((v) => (v && /^\/media\/[a-z0-9/._-]+$/i.test(v) ? v : null)),
   unitCents: z.number().int().nonnegative().nullable(),
   priceUnit: z.string().max(20),
+  // Optionnel : les paniers enregistrés avant l'ajout de la caution restent valides.
+  depositCents: z.number().int().nonnegative().nullable().optional(),
   maxQuantity: z.number().int().positive().nullable(),
   quantity: z.number().int().min(1).max(CART_MAX_QUANTITY),
   addedAt: z.number().int(),
@@ -50,7 +52,7 @@ export type CartAction =
   | { type: "remove"; productId: string }
   | { type: "clear" }
   | { type: "setPeriod"; period: CartPeriod }
-  | { type: "sync"; updates: { productId: string; name: string; slug: string; imageUrl: string | null; unitCents: number | null; priceUnit: string; maxQuantity: number | null }[]; removeIds: string[] };
+  | { type: "sync"; updates: { productId: string; name: string; slug: string; imageUrl: string | null; unitCents: number | null; priceUnit: string; depositCents: number | null; maxQuantity: number | null }[]; removeIds: string[] };
 
 export function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {

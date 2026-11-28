@@ -91,6 +91,11 @@ Ces réponses conditionnent le modèle de données. Sans elles, les phases 2 à 
 
 **Estimation** : 2 semaines.
 
+> **État (28/11/2026) — premier incrément livré** : le montant tient compte de la **durée** (jours bornes incluses × unité de prix du produit). Le calcul est fait dans le panier et refait côté serveur à partir des dates de la demande. Les unités facturées sont figées sur chaque ligne de devis (`QuoteItem.rentalUnits`). Le récapitulatif affiche la durée, l'estimation TTC, la **TVA incluse** et la **caution totale**.
+> Choix provisoires en attendant les décisions : `PER_WEEK` = tranches de 7 jours ; `PER_WEEKEND` = tranches de 3 jours (D1) ; tarifs **TTC** avec un taux unique de 20 % (constante `VAT_RATE_BP`, D2) ; TVA calculée une seule fois sur le total ; le tampon de préparation (`RESERVATION_BUFFER_DAYS`) bloque le stock mais n'est pas facturé.
+> ⚠ Les 225 produits importés de WooCommerce sont en unité `FLAT` et sans caution : la durée ne s'appliquera qu'une fois l'unité de prix et la caution renseignées dans le back-office.
+> **Reste à faire** : grilles dégressives (`PricingRule`, D1) ; livraison par zone (`DeliveryZone`, D5 ; en attendant, la livraison est chiffrée dans le devis) ; `Product.vatRate` et affichage HT pour les professionnels (D2) ; codes promo (leur comptage n'a de sens qu'avec `Order`, phase 3) ; packs (impact sur le calcul de disponibilité) ; acompte (D6).
+
 ### Fonctionnalités
 
 - Prix selon la **durée** (D1) : grilles dégressives par produit ou par catégorie.

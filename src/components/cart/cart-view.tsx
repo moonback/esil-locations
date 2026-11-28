@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { PRICE_UNIT_LABELS, type PriceUnitKey } from "@/config/business";
+import { PRICE_UNIT_LABELS, VAT_RATE_BP, type PriceUnitKey } from "@/config/business";
 import { useCart } from "@/hooks/use-cart";
 import { useCartSync } from "@/hooks/use-cart-sync";
 import { useAvailability } from "@/hooks/use-availability";
@@ -47,10 +47,28 @@ export function EstimateSummary({ compact = false }: { compact?: boolean }) {
         <dt className="text-muted">Articles</dt>
         <dd className="font-semibold">{count}</dd>
       </div>
+      {estimate.days !== null ? (
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">Durée</dt>
+          <dd className="font-semibold" data-testid="cart-days">{estimate.days} jour{estimate.days > 1 ? "s" : ""}</dd>
+        </div>
+      ) : null}
       {estimate.pricedCount > 0 ? (
-        <div className="flex items-baseline justify-between gap-4 border-t border-white/8 pt-3">
-          <dt className="font-semibold">Estimation indicative</dt>
-          <dd className="font-display text-3xl font-extrabold" data-testid="cart-estimate">{formatCents(estimate.totalCents)}</dd>
+        <>
+          <div className="flex items-baseline justify-between gap-4 border-t border-white/8 pt-3">
+            <dt className="font-semibold">Estimation TTC</dt>
+            <dd className="font-display text-3xl font-extrabold" data-testid="cart-estimate">{formatCents(estimate.totalCents)}</dd>
+          </div>
+          <div className="flex justify-between gap-4 text-xs text-muted">
+            <dt>dont TVA ({VAT_RATE_BP / 100} %)</dt>
+            <dd data-testid="cart-vat">{formatCents(estimate.vatCents)}</dd>
+          </div>
+        </>
+      ) : null}
+      {estimate.depositCents > 0 ? (
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">Caution (non encaissée)</dt>
+          <dd className="font-semibold" data-testid="cart-deposit">{formatCents(estimate.depositCents)}</dd>
         </div>
       ) : null}
       {estimate.hasUnpricedItems ? (
@@ -60,7 +78,7 @@ export function EstimateSummary({ compact = false }: { compact?: boolean }) {
       ) : null}
       {!compact ? (
         <p className="text-xs leading-relaxed text-muted">
-          Estimation calculée à partir des tarifs indicatifs unitaires, hors livraison, installation et durée spécifique. Votre sélection n&apos;est pas une réservation : la disponibilité et le prix définitif sont confirmés dans notre devis.
+          Estimation calculée à partir des tarifs indicatifs et de la durée choisie, hors livraison et installation. Votre sélection n&apos;est pas une réservation : la disponibilité et le prix définitif sont confirmés dans notre devis.
         </p>
       ) : null}
     </dl>
@@ -68,7 +86,8 @@ export function EstimateSummary({ compact = false }: { compact?: boolean }) {
 }
 
 export function CartView() {
-  const { items, isReady, dispatch } = useCart();
+  const { items, isReady, dispatch, estimate } = useCart();
+  const lineCents = new Map(estimate.lines.map((l) => [l.key, l.lineCents]));
   const { removed } = useCartSync();
   const { availability } = useAvailability(items.map((i) => i.productId));
 
@@ -135,7 +154,7 @@ export function CartView() {
                       <Plus className="size-4" />
                     </button>
                   </div>
-                  <p className="w-24 text-right font-display text-lg font-bold">{item.unitCents === null ? "—" : formatCents(item.unitCents * item.quantity)}</p>
+                  <p className="w-24 text-right font-display text-lg font-bold">{item.unitCents === null ? "—" : formatCents(lineCents.get(item.productId) ?? 0)}</p>
                   <button type="button" onClick={() => dispatch({ type: "remove", productId: item.productId })} className="grid size-11 place-items-center rounded-full text-muted transition-colors hover:bg-danger/15 hover:text-danger" aria-label={`Retirer ${item.name}`}>
                     <Trash2 className="size-4" />
                   </button>

@@ -254,6 +254,8 @@ model QuoteItem {
   quantity      Int
   unitPrice     Decimal?  @db.Decimal(10, 2)
   priceUnit     PriceUnit?
+  /// Unités de location facturées (jours, semaines…) selon la durée demandée
+  rentalUnits   Int?
   lineTotal     Decimal?  @db.Decimal(12, 2)
   createdAt     DateTime  @default(now())
 

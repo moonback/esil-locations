@@ -11,7 +11,7 @@ export async function seedCategory(name: string, slug: string, extra: { parentId
   return prisma.category.create({ data: { name, slug, parentId: extra.parentId ?? null, isVisible: extra.isVisible ?? true } });
 }
 
-export async function seedProduct(data: { name: string; slug: string; price?: string | null; sale?: string | null; status?: "DRAFT" | "PUBLISHED" | "ARCHIVED"; categoryId?: string | null; isAvailable?: boolean; stockQuantity?: number | null; reference?: string }) {
+export async function seedProduct(data: { name: string; slug: string; price?: string | null; sale?: string | null; status?: "DRAFT" | "PUBLISHED" | "ARCHIVED"; categoryId?: string | null; isAvailable?: boolean; stockQuantity?: number | null; reference?: string; priceUnit?: "PER_DAY" | "PER_WEEKEND" | "PER_EVENT" | "PER_WEEK" | "FLAT" }) {
   const price = data.price ?? null;
   const sale = data.sale ?? null;
   return prisma.product.create({
@@ -22,6 +22,7 @@ export async function seedProduct(data: { name: string; slug: string; price?: st
       priceAmount: price,
       salePriceAmount: sale,
       effectivePrice: sale ?? price,
+      priceUnit: data.priceUnit ?? "FLAT",
       status: data.status ?? "PUBLISHED",
       categoryId: data.categoryId ?? null,
       isAvailable: data.isAvailable ?? true,
